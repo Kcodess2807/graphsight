@@ -30,12 +30,17 @@ def _get(url: str, token: str | None, params: dict | None = None):
     return resp.json()
 
 
+_MAX_PAGES = 5
+
+
 def _paged(url: str, limit: int, token: str | None, params: dict,
            keep=lambda item: True) -> list[dict]:
     """Page an endpoint until `limit` kept items, or the listing runs out."""
     out: list[dict] = []
     page = 1
-    while len(out) < limit:
+    # ponytail: stops after _MAX_PAGES. A repo whose PRs are closed unmerged, or whose
+    # issues live elsewhere, would page forever, and GitHub refuses deep pages with a 422.
+    while len(out) < limit and page <= _MAX_PAGES:
         batch = _get(url, token, {**params, "per_page": _PER_PAGE, "page": page})
         if not batch:
             break
