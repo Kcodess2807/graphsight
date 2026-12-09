@@ -210,7 +210,7 @@ export function MemoryStudio() {
     setNotice(null);
     setTracing(false);
   }, []);
-
+
   // /studio?q=... runs that question on arrival (the demo page links here)
   const [searchParams] = useSearchParams();
   const startQuery = searchParams.get("q");
