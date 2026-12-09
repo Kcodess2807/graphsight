@@ -417,6 +417,32 @@ def _demo_relation(raw: str) -> str:
     return rel
 
 
+@app.get("/api/demo/agent-trace")
+@limiter.limit("20/hour")
+def demo_agent_trace(request: Request, repo: str, question: str = "") -> dict:
+    """Run the small traced LangGraph agent over a repo; returns a viewer trace.
+    No auth: the viewer loads it by URL. The repo is validated and the route is rate limited."""
+    if not _REPO_RE.fullmatch(repo):
+        raise HTTPException(status_code=422, detail="Write the repository as owner/name.")
+    try:
+        from graphsight_langgraph.github_ingest import build_corpus, run_traced
+        from graphsight_langgraph.mapper import to_tracestate
+    except ImportError as exc:
+        raise HTTPException(status_code=501, detail="graphsight-langgraph[example] is not installed.") from exc
+    question = question.strip()[:300] or f"What changed recently in {repo}, and who drove it?"
+    token = os.getenv("GITHUB_TOKEN") or None
+    try:
+        try:
+            corpus = build_corpus(repo, token, 15, 15, 15)
+        except SystemExit:  # the CLI's way of reporting a refused token
+            if not token:
+                raise
+            corpus = build_corpus(repo, None, 15, 15, 15)
+    except (SystemExit, OSError) as exc:
+        raise HTTPException(status_code=502, detail=f"Couldn't read {repo} from GitHub: {exc}") from exc
+    return to_tracestate(run_traced(corpus, question, repo, 10))
+
+
 @app.post("/api/demo/remember")
 @limiter.limit("60/hour")
 def demo_remember(request: Request, req: FactRequest,

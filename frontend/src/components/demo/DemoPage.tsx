@@ -74,7 +74,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 type Asked = { trace: TraceResponse; ms: number };
 
-function Ask({ suggestions, hint }: { suggestions: string[]; hint?: string }) {
+function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: string; onAsked?: (q: string) => void }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,6 +89,7 @@ function Ask({ suggestions, hint }: { suggestions: string[]; hint?: string }) {
     if (!text || busy) return;
     const mine = ++run.current;
     setQ(text);
+    onAsked?.(text);
     setBusy(true);
     setError("");
     setAnswer("");
@@ -242,6 +243,7 @@ export function DemoPage() {
   const [reading, setReading] = useState<string | null>(null);
   const [graph, setGraph] = useState<IngestResult | null>(null);
   const [ingestError, setIngestError] = useState("");
+  const [lastQ, setLastQ] = useState("");
 
   const [subject, setSubject] = useState("");
   const [relation, setRelation] = useState(RELATIONS[0]);
@@ -265,6 +267,7 @@ export function DemoPage() {
     try {
       const g = await demoIngest(name, snapshot);
       setGraph(g);
+      setLastQ("");
       setRepo(g.repo);
       setSubject(g.example?.file ?? "");
       setLog([]);
@@ -297,6 +300,8 @@ export function DemoPage() {
   }
 
   const ex = graph?.example;
+  // what step 4 opens: the last question asked, or one this repo can answer
+  const question = lastQ || (ex ? `Who authored PR #${ex.pr}?` : "Explain the most recent changes");
   const relations = Object.entries(graph?.by_relation ?? {}).sort((a, b) => b[1] - a[1]);
   const widest = relations[0]?.[1] ?? 1;
   const ready = !!graph;
@@ -428,6 +433,7 @@ python -m uvicorn api:app --port 8000`}
 
             <Step n={2} locked={!ready} title="Ask it" sub="A question about who or which follows the edges. A question asking to explain leans on text similarity. Each answer lists the facts it was written from.">
               <Ask
+                onAsked={setLastQ}
                 key={`ask-${graph?.repo}-${graph?.nodes}`}
                 suggestions={
                   ex
@@ -486,6 +492,7 @@ python -m uvicorn api:app --port 8000`}
               <h3 className="mt-6 text-sm font-bold text-[#131316]">Now ask something that needs it</h3>
               <div className="mt-2">
                 <Ask
+                  onAsked={setLastQ}
                   key={`join-${graph?.repo}-${graph?.nodes}`}
                   suggestions={[
                     `Who authored the PR that touches the file the ${object.trim() || "payments team"} owns?`,
@@ -498,14 +505,27 @@ python -m uvicorn api:app --port 8000`}
 
             <Step n={4} title="See the rest" sub="The same engine drawn as a graph, and the tracing half of the project.">
               <ul className="grid gap-3 sm:grid-cols-3">
-                {[
-                  ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_STUDIO === "1"
-                    ? [{ to: "/studio", title: "Open the Studio", body: "The repository you just read, as a graph with the traced path highlighted." }]
-                    : []),
-                  { to: "/memory/import", title: "Open your own trace", body: "Drop in a run recorded by graphsight-langgraph to see what was retrieved and what was used." },
-                  { to: "/memory/preview", title: "Sample trace", body: "A recorded run on mock data, with no backend." },
-                ].map((c) => (
-                  <li key={c.to}>
+                {(graph
+                  ? [
+                      ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_STUDIO === "1"
+                        ? [{
+                            to: `/studio?q=${encodeURIComponent(question)}`,
+                            title: "Open the Studio",
+                            body: `${graph.repo} as a graph, with the path for “${question}” highlighted.`,
+                          }]
+                        : []),
+                      {
+                        to: `/memory/import?src=${encodeURIComponent(
+                          `${API_BASE}/api/demo/agent-trace?repo=${encodeURIComponent(graph.repo)}&question=${encodeURIComponent(lastQ)}`
+                        )}`,
+                        title: "Trace an agent run",
+                        body: `A LangGraph agent answers over ${graph.repo}. See what it retrieved and what its answer used. Reads GitHub live, about 5 seconds.`,
+                      },
+                      { to: "/memory/import", title: "Open your own trace", body: "Drop in a run recorded by graphsight-langgraph from your own agent." },
+                    ]
+                  : [{ to: "/memory/preview", title: "Sample trace", body: "Read a repository above to use it here. Until then, this is a recorded run on mock data." }]
+                ).map((c) => (
+                  <li key={c.title}>
                     <Link
                       to={c.to}
                       className="block h-full rounded-lg border border-[#131316] bg-white p-3 transition-colors duration-150 hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
