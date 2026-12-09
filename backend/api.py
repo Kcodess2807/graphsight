@@ -365,7 +365,7 @@ def demo_ingest(request: Request, req: IngestRequest,
         except RuntimeError as exc:
             msg = str(exc)
             if "GitHub API 404" in msg:
-                detail = f"GitHub has no public repository {repo}."
+                detail = f"GitHub has no public repository {repo}, or its pull requests can't be listed."
             elif "GitHub API 403" in msg or "GitHub API 429" in msg:
                 detail = ("GitHub's rate limit is used up. Load a frozen snapshot instead, "
                           "or set GITHUB_TOKEN and restart the API.")

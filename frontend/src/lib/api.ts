@@ -513,8 +513,9 @@ async function demoPost<T>(path: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
+// a browser can hold a call to localhost open while it asks for permission
 export const engineIsUp = () =>
-  fetch(`${API_BASE}/api/health`).then((r) => r.ok, () => false);
+  fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) }).then((r) => r.ok, () => false);
 
 export const demoSnapshots = () =>
   getJSON<{ repos: string[] }>("/api/demo/snapshots").then((r) => r.repos, () => [] as string[]);

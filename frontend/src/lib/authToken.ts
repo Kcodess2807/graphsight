@@ -26,7 +26,8 @@ export function setTokenGetter(getter: TokenGetter | null): void {
 export async function getAuthToken(): Promise<string | null> {
   if (!_getter) return null;
   try {
-    return await _getter();
+    // Clerk's getToken() waits for Clerk to load; don't let a slow load hang every request
+    return await Promise.race([_getter(), new Promise<null>((r) => setTimeout(r, 3000, null))]);
   } catch {
     return null;
   }

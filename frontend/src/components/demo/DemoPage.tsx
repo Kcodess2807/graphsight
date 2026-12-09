@@ -8,6 +8,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { BTN_PRIMARY, CARD } from "@/components/landing/_shared";
 import { LogoMark } from "@/components/Wordmark";
 import {
+  API_BASE,
   ApiError,
   demoIngest,
   demoRemember,
@@ -326,11 +327,16 @@ export function DemoPage() {
           doesn't hold, and see the two joined in one answer.
         </p>
 
+        {up === null && (
+          <p role="status" className="mt-8 text-sm text-zinc-600">Looking for the engine on this machine…</p>
+        )}
+
         {up === false && (
           <div className={cn(CARD, "mt-8 p-5")} role="status">
             <h2 className="font-display text-lg font-bold text-[#131316]">The engine isn't running</h2>
             <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-              This page talks to the Graphsight API on your own machine. Start it, then reload.
+              This page talks to the Graphsight API on your own machine, at <span translate="no" className="font-mono">{API_BASE}</span>. Start
+              it, then reload. If your browser asks to let this site reach your local network, allow it.
             </p>
             <pre translate="no" className="mt-3 overflow-x-auto rounded-lg bg-[#131316] p-3 font-mono text-[12px] leading-relaxed text-zinc-100">
 {`cd backend
