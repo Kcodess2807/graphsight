@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AppLayout } from "./AppLayout";
 import type { SuggestedTrace } from "./CommandPanel";
 import {
@@ -209,6 +210,16 @@ export function MemoryStudio() {
     setNotice(null);
     setTracing(false);
   }, []);
+
+  // /studio?q=... runs that question on arrival (the demo page links here)
+  const [searchParams] = useSearchParams();
+  const startQuery = searchParams.get("q");
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startQuery || started.current) return;
+    started.current = true;
+    void handleQuery(startQuery);
+  }, [startQuery, handleQuery]);
 
   return (
     <AppLayout
