@@ -478,3 +478,52 @@ export async function hydrateTraceFromLog(
     : { nodes: [], edges: [] };
   return adaptToTraceState(log.query, trace, subgraph, 0);
 }
+
+// ---- /demo: ingest a repository, then teach it facts ------------------------
+
+export interface IngestResult {
+  repo: string;
+  source: "github" | "snapshot";
+  records: { pulls: number; issues: number; commits: number };
+  nodes: number;
+  edges: number;
+  by_relation: Record<string, number>;
+  fetch_seconds: number;
+  build_seconds: number;
+  // a real PR, its author, and a file only that PR touches
+  example: { pr: number; title: string; author: string; file: string } | null;
+}
+
+// like postJSON, but keeps the server's own sentence for the page to show
+async function demoPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: await authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const detail = await res.json().then((j) => j?.detail, () => undefined);
+    throw new ApiError(
+      res.status,
+      typeof detail === "string" ? detail : res.status === 429
+        ? "Too many requests. Wait a minute and try again."
+        : `The engine answered with an error (HTTP ${res.status}).`
+    );
+  }
+  return (await res.json()) as T;
+}
+
+export const engineIsUp = () =>
+  fetch(`${API_BASE}/api/health`).then((r) => r.ok, () => false);
+
+export const demoSnapshots = () =>
+  getJSON<{ repos: string[] }>("/api/demo/snapshots").then((r) => r.repos, () => [] as string[]);
+
+export const demoIngest = (repo: string, snapshot: boolean) =>
+  demoPost<IngestResult>("/api/demo/ingest", { repo, snapshot });
+
+export const demoRemember = (subject: string, relation: string, object: string, source: string, replace: boolean) =>
+  demoPost<{ replaced: number }>("/api/demo/remember", { subject, relation, object, source, replace });
+
+export const demoRetract = (subject: string, relation: string) =>
+  demoPost<{ ended: number }>("/api/demo/retract", { subject, relation });
