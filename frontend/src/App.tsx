@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { ClerkProvider, useAuth } from "@clerk/clerk-react";
 import { PageMessage } from "@/components/PageMessage";
 import { LandingPage } from "@/components/landing/LandingPage";
+import { DemoPage } from "@/components/demo/DemoPage";
 import { MemoryImport } from "@/components/memory/MemoryImport";
 import { MemoryPreview } from "@/components/memory/MemoryPreview";
 import { MemoryStudio } from "@/components/memory/MemoryStudio";
@@ -69,6 +70,8 @@ function AppRoutes() {
       {/* render an external trace (graphsight-langgraph) — drop/paste JSON */}
       <Route path="/memory/import" element={<MemoryImport />} />
       <Route path="/docs/concepts" element={<GraphsightConceptsDoc />} />
+      {/* ingest a repo, ask it, teach it a fact: needs the backend */}
+      <Route path="/demo" element={<DemoPage />} />
       {SHOW_STUDIO && (
         <>
           {/* the live studio: backend-wired, sample fallback */}

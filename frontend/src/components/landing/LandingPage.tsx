@@ -893,6 +893,12 @@ export function LandingPage() {
           </span>
           <div className="flex items-center gap-2">
             <Link
+              to="/demo"
+              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
+            >
+              Try it
+            </Link>
+            <Link
               to="/memory/preview"
               className="rounded-lg px-3 py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
             >

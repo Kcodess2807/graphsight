@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import os
+import re
+import threading
+import time
+from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
@@ -11,12 +17,17 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 
 from graphsight_memory import config
 from graphsight_memory.db import TraceDB
+from graphsight_memory.github import (
+    attach_pr_details, fetch_commits, fetch_issues, fetch_merged_prs, prune)
+from graphsight_memory.github_graph import GitHubGraphBuilder
+from graphsight_memory.memory import AgentMemory
+from graphsight_memory.relations import RELATIONS
 from graphsight_memory.router import TraceRouter, shutdown_embed_executor
 from graphsight_memory.integrations.langchain import format_page_content
 
@@ -244,17 +255,11 @@ def list_graphs() -> dict:
     return {"graphs": graphs, "active": Path(active).name if active else None}
 
 
-@app.post("/api/graphs/switch")
-def switch_graph(req: SwitchGraphRequest) -> dict:
-    """Hot-swap the active graph; id must be one of the discovered files."""
-    target = next((p for p in discover_graphs() if p.name == req.id), None)
-    if target is None:
-        raise HTTPException(status_code=404, detail=f"unknown graph: {req.id}")
-
+def _activate(target: Path) -> dict:
+    """Make target the graph every endpoint and MCP tool reads; models stay warm."""
     old = _state.get("db")
     new_db = TraceDB(target)
     new_db.init_schema()
-    # re-point router at the new connection, keep warm models
     _state["db"] = new_db
     _state["db_path"] = str(target)
     _state["router"].db = new_db
@@ -263,13 +268,174 @@ def switch_graph(req: SwitchGraphRequest) -> dict:
             old.close()
         except Exception as exc:  # noqa: BLE001
             logger.warning("closing previous graph failed: %s", exc)
-
     logger.info("Switched active graph -> %s", target)
+    return {"active": target.name, "label": _graph_label(target), "nodes": new_db.count_nodes()}
+
+
+@app.post("/api/graphs/switch")
+def switch_graph(req: SwitchGraphRequest) -> dict:
+    """Hot-swap the active graph; id must be one of the discovered files."""
+    target = next((p for p in discover_graphs() if p.name == req.id), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail=f"unknown graph: {req.id}")
+    return _activate(target)
+
+
+# ---- the website's /demo page: ingest a repo, then teach it facts -------------
+_REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9_.-]{1,100}")
+_SNAPSHOTS = Path(__file__).resolve().parent / "eval" / "corpus"
+_DEMO_LOCK = threading.Lock()  # one ingest or memory write at a time
+
+
+class IngestRequest(BaseModel):
+    repo: str
+    snapshot: bool = False                 # a frozen copy from eval/corpus, no network
+    limit: int = Field(15, ge=1, le=30)    # of each: merged PRs, issues, commits
+
+
+class FactRequest(BaseModel):
+    subject: str = Field(min_length=1, max_length=200)
+    relation: str = Field(min_length=1, max_length=60)
+    object: str = Field("", max_length=200)
+    source: str = Field("demo", max_length=80)
+    replace: bool = False
+
+
+def _snapshot_path(repo: str) -> Path:
+    return _SNAPSHOTS / (repo.replace("/", "_").replace("-", "_") + ".json")
+
+
+def _fetch_snapshot(repo: str, limit: int) -> dict:
+    """Read a repo from GitHub. An expired token is worse than none, so retry without."""
+    def fetch(token: str | None) -> dict:
+        pulls = fetch_merged_prs(repo, limit, token)
+        attach_pr_details(repo, pulls, token, files=True, reviews=True)
+        return prune(pulls, fetch_issues(repo, limit, token), fetch_commits(repo, limit, token))
+    token = os.getenv("GITHUB_TOKEN") or None
+    try:
+        return fetch(token)
+    except RuntimeError as exc:
+        if token and "GitHub API 401" in str(exc):
+            logger.warning("GITHUB_TOKEN was refused; retrying without a token")
+            return fetch(None)
+        raise
+
+
+def _examples(snapshot: dict) -> dict | None:
+    """A real PR, its author and a file only that PR touches, so the page can
+    suggest questions with one right answer."""
+    pulls = [pr for pr in snapshot.get("pulls", ()) if (pr.get("user") or {}).get("login")]
+    touched = Counter(f["filename"] for pr in pulls for f in pr.get("files") or () if f.get("filename"))
+    best = None
+    for pr in pulls:
+        own = [f["filename"] for f in pr.get("files") or () if touched[f.get("filename")] == 1]
+        if own and (best is None or len(pr["files"]) < len(best[0]["files"])):
+            best = (pr, min(own, key=len))
+    if best is None:
+        return None
+    pr, file = best
+    return {"pr": pr["number"], "title": pr.get("title") or "", "author": pr["user"]["login"], "file": file}
+
+
+@app.get("/api/demo/snapshots")
+def demo_snapshots() -> dict:
+    """Repos that can be loaded with no network: the frozen evaluation snapshots."""
+    names = {"pallets_click": "pallets/click", "pydantic_pydantic": "pydantic/pydantic",
+             "pytest_dev_pytest": "pytest-dev/pytest"}
+    return {"repos": [repo for stem, repo in names.items() if (_SNAPSHOTS / f"{stem}.json").exists()]}
+
+
+@app.post("/api/demo/ingest")
+@limiter.limit("20/hour")
+def demo_ingest(request: Request, req: IngestRequest,
+                _user: str = Depends(get_current_user)) -> dict:
+    """Build a graph from one repository and make it the active one."""
+    repo = req.repo.strip().removeprefix("https://github.com/").strip("/")
+    if not _REPO_RE.fullmatch(repo):
+        raise HTTPException(status_code=422, detail="Write the repository as owner/name.")
+    t0 = time.perf_counter()
+    if req.snapshot:
+        path = _snapshot_path(repo)
+        if not path.exists():
+            raise HTTPException(status_code=404, detail=f"No frozen snapshot of {repo}.")
+        snapshot = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        try:
+            snapshot = _fetch_snapshot(repo, req.limit)
+        except RuntimeError as exc:
+            msg = str(exc)
+            if "GitHub API 404" in msg:
+                detail = f"GitHub has no public repository {repo}."
+            elif "GitHub API 403" in msg or "GitHub API 429" in msg:
+                detail = ("GitHub's rate limit is used up. Load a frozen snapshot instead, "
+                          "or set GITHUB_TOKEN and restart the API.")
+            else:
+                detail = "GitHub could not be read. Load a frozen snapshot instead."
+            logger.warning("demo ingest of %s failed: %s", repo, msg[:300])
+            raise HTTPException(status_code=502, detail=detail) from None
+        if not snapshot["pulls"] and not snapshot["issues"]:
+            raise HTTPException(status_code=404, detail=f"{repo} has no merged PRs or issues to read.")
+    fetched = time.perf_counter() - t0
+
+    # a file of its own, so the graphs that were already here are never touched
+    target = _graphs_dir() / ("demo__" + re.sub(r"[^a-z0-9_]+", "-", repo.lower().replace("/", "__")) + ".lbug")
+    with _DEMO_LOCK:
+        active = _state.get("db_path")
+        if active and Path(active).resolve() == target.resolve():
+            _state["db"].close()   # reloading the repo on screen: release its file first
+        target.parent.mkdir(parents=True, exist_ok=True)
+        for stale in target.parent.glob(target.name + "*"):
+            stale.unlink()
+        db = TraceDB(target)
+        try:
+            db.init_schema()
+            stats = GitHubGraphBuilder(db, _state["router"].embed_query, repo).build(
+                pulls=snapshot.get("pulls", ()), issues=snapshot.get("issues", ()),
+                commits=snapshot.get("commits", ()))
+            db.build_vector_index()
+        finally:
+            db.close()
+        _activate(target)
     return {
-        "active": target.name,
-        "label": _graph_label(target),
-        "nodes": new_db.count_nodes(),
+        "repo": repo, "source": "snapshot" if req.snapshot else "github",
+        "records": {k: len(snapshot.get(k, ())) for k in ("pulls", "issues", "commits")},
+        "nodes": stats.nodes, "edges": stats.edges, "by_relation": dict(stats.by_relation),
+        "fetch_seconds": round(fetched, 1),
+        "build_seconds": round(time.perf_counter() - t0 - fetched, 1),
+        "example": _examples(snapshot),
     }
+
+
+def _demo_memory() -> AgentMemory:
+    return AgentMemory(_state["db"], _state["router"].embed_query)
+
+
+def _demo_relation(raw: str) -> str:
+    rel = raw.strip().upper().replace(" ", "_")
+    if rel not in RELATIONS:
+        raise HTTPException(status_code=422, detail=f"Unknown relation {rel}. Use one of: {', '.join(RELATIONS)}.")
+    return rel
+
+
+@app.post("/api/demo/remember")
+@limiter.limit("60/hour")
+def demo_remember(request: Request, req: FactRequest,
+                  _user: str = Depends(get_current_user)) -> dict:
+    """Store SUBJECT RELATION OBJECT as a fact the agent was told."""
+    if not req.object.strip():
+        raise HTTPException(status_code=422, detail="Say what the subject is related to.")
+    with _DEMO_LOCK:
+        return _demo_memory().remember(req.subject, _demo_relation(req.relation), req.object,
+                                       source=req.source.strip() or "demo", replace=req.replace)
+
+
+@app.post("/api/demo/retract")
+@limiter.limit("60/hour")
+def demo_retract(request: Request, req: FactRequest,
+                 _user: str = Depends(get_current_user)) -> dict:
+    """End every live fact of this relation on the subject."""
+    with _DEMO_LOCK:
+        return {"ended": _demo_memory().retract(req.subject, _demo_relation(req.relation))}
 
 
 # per-entity-type question templates
