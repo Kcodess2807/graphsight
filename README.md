@@ -251,12 +251,9 @@ flowchart TB
 | **Storage** | **LadybugDB** (embedded, Kùzu-lineage) | Single-file hybrid vector + graph store, native HNSW |
 | **LLM, router intent** | **Groq** · `qwen/qwen3.8-27b` | Query intent classification; falls back to OpenRouter when unset |
 | **LLM, generation** | **OpenRouter** · `anthropic/claude-haiku-5.5` | Grounded answers + node summaries |
-| **API** | **FastAPI** + Uvicorn | trace · subgraph · answer · graphs · history |
+| **API** | **FastAPI** + Uvicorn | trace · subgraph · answer · graphs |
 | **Concurrency** | read connection pool + bounded embed pool | parallel graph/vector reads; embeds off request threads |
-| **Auth** | **Clerk** + **PyJWT / JWKS** | Networkless verification; dev-bypass when unconfigured |
-| **History** | **Neon Postgres** via **SQLModel** | Users, sessions, persisted trace logs |
 | **Frontend** | **Vite + React 18 + ReactFlow** · Tailwind | Graphsight Studio |
-| **Observability** | **Sentry** (opt-in via DSN) | Full-stack error + perf tracing |
 | **Agent interface** | **MCP** SDK | Typed semantic tools at `/mcp` |
 
 ### Data model
@@ -304,10 +301,9 @@ populate real timestamps and relations.
 ```
 backend/
 ├── api.py                  # FastAPI app + lifespan (warmup, pools, MCP mount)
-├── auth.py                 # Clerk JWT verify
 graphsight-memory/graphsight_memory/   # the engine, its own package
 │   ├── api.py              # Memory: sync_github, remember, retract, forget, learn, recall
-│   ├── embed.py            # MiniLM on ONNX (fastembed), sentence-transformers fallback
+│   ├── embed.py            # MiniLM on ONNX (fastembed)
 │   ├── github.py           # GitHub REST: merged PRs, issues, commits, files, reviews
 │   ├── relations.py        # the fixed relation vocabulary
 │   ├── config.py           # single source of truth: weights, half-lives, thresholds
@@ -318,8 +314,7 @@ graphsight-memory/graphsight_memory/   # the engine, its own package
 │   ├── recency.py          # age decay: 0.5 ** (age_days / half_life), floored
 │   ├── router.py           # intent classify + dual-stream fusion + trace_log
 │   └── integrations/langchain.py   # drop-in BaseRetriever
-├── scripts/                # ingest · ingest_github · episodic_agent · stress_test
-├── models/ · routers/      # chat history
+├── scripts/                # ingest · ingest_github · episodic_agent
 └── tests/
     ├── test_recency.py · test_router_scoring.py · test_github_graph.py   # scoring, no DB
     ├── test_db_integration.py           # real .lbug: DDL, migration, MERGE semantics
@@ -469,7 +464,7 @@ Honest accounting of what is finished, what is partial, and what is not measured
 | `graphsight` viewer + `graphsight-langgraph` tracer | **Real**, published at 0.3.1, install-verified from PyPI |
 | Retrieval engine (ingest → curate → route → trace) | **Real**, 80 tests, live-verified against `fastapi/fastapi` and `pallets/click` |
 | Structured GitHub ingest (typed, dated edges) | **Real**, exercised against the live API |
-| Studio UI (trace canvas, streamed answers, citations, sessions) | **Real**, wired to the live API with an offline sample fallback |
+| Studio UI (trace canvas, streamed answers, citations) | **Real**, wired to the live API with an offline sample fallback |
 | Multi-tenant pipeline | On the `saas-control-plane` branch, not `main`; see [Multi-tenant mode](#multi-tenant-mode) |
 | MCP server (`trace_impact` / `search_context` / `find_entity`) | **Real**, mounted at `/mcp` by default (`TRACERAG_MCP_ENABLED=0` disables) |
 | Landing page waitlist form | **Real**, posts to `VITE_WAITLIST_ENDPOINT`; refuses to report success when unset |
@@ -509,7 +504,6 @@ cd backend
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm        # NER fallback
 #  .env: GROQ_API_KEY + OPENROUTER_API_KEY               (see .env.example)
-#  optional: CLERK_ISSUER + APP_DATABASE_URL for auth + history
 
 # ingest your own documents
 python scripts/ingest.py --datasets ./datasets --reset
@@ -552,7 +546,6 @@ steps were still stubs when it was moved off `main`.
 | `POST /api/subgraph` | Nodes + 1-hop neighbours + edges for the canvas |
 | `POST /api/answer` | Streamed, grounded answer with citations |
 | `GET/POST /api/graphs` · `/switch` | List and hot-swap the active `.lbug` |
-| `GET/POST /api/sessions` · `/traces` | Persisted chat history (ownership-checked) |
 | `POST /api/summarize` | One-sentence node summary (server-cached) |
 | `/mcp` | MCP tools: `trace_impact` · `search_context` · `find_entity` |
 

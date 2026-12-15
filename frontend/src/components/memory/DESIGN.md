@@ -64,7 +64,7 @@ Landing (/)          components/landing/LandingPage.tsx — hero + stickers,
                      marquee, code showcase, bento, pricing, waitlist forms
 Studio (/studio)
   AppLayout          shell, keyboard, selection + focus state (light-only)
-  ├── CommandPanel   sidebar: input, Recall, sessions, accordions, metrics
+  ├── CommandPanel   sidebar: input, Recall, accordions, metrics
   │   └── CitationPill  sticker chip → camera pan + inspector
   ├── GraphCanvas    full-bleed React Flow, tracing animation, camera pan
   │   └── MemoryNode hard-shadow entity card, icon well, sonar ring

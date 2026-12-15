@@ -15,8 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Wordmark } from "@/components/Wordmark";
-import { MermaidDiagram } from "@/components/docs/MermaidDiagram";
-import { ARCHITECTURE_CHART } from "@/components/docs/architectureChart";
+// drawn once with mermaid and saved, so the viewer bundle doesn't carry mermaid
+import architectureSvg from "@/components/docs/architecture.svg?raw";
 import { cn } from "@/lib/utils";
 import { BTN_PRIMARY, CARD as PANEL } from "@/components/landing/_shared";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -400,7 +400,9 @@ export default function GraphsightConceptsDoc() {
               before fusing into a fully-traced answer.
             </p>
           </div>
-          <MermaidDiagram chart={ARCHITECTURE_CHART} />
+          <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-white p-4 shadow-soft sm:p-6">
+            <div className="min-w-[680px]" dangerouslySetInnerHTML={{ __html: architectureSvg }} />
+          </div>
         </Section>
 
         <Separator />

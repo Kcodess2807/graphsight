@@ -9,9 +9,6 @@
 # (Git for Windows has them); see graphsight_memory/db.py.
 ladybug>=0.23.1,<0.24
 
-# ---Embeddings (local, 384-dim) ---
-sentence-transformers>=2.7.0   # all-MiniLM-L6-v2 -> FLOAT[384]
-
 # --- Entity extraction (GLiNER primary, spaCy fallback) ---
 gliner>=0.2.0
 # PIN: onnxruntime 1.18+ (incl. 1.26) fails "DLL load failed ... initialization
@@ -40,22 +37,10 @@ langchain-core>=0.2.0          # BaseRetriever subclass
 fastapi>=0.110.0
 uvicorn[standard]>=0.29.0
 
-# --- History store (Neon Postgres via SQLModel) ---
-sqlmodel>=0.0.16              # User / ChatSession / TraceLog tables
-psycopg2-binary>=2.9.9        # Postgres driver for the postgresql:// engine
-
-# --- Auth (Clerk session-token verification) ---
-# [crypto] pulls in `cryptography` for RS256 signature verification; PyJWKClient
-# (fetches + caches Clerk's public JWKS) ships in the base PyJWT package.
-PyJWT[crypto]>=2.8.0
-
 # --- Ops / testing ---
 tqdm>=4.66.0                  # ingest progress bars
 slowapi>=0.1.9                 # FastAPI rate limiting (see api.py hardening)
 requests>=2.31.0              # scripts/ingest_github.py live PR connector
-
-# --- Observability ---
-sentry-sdk[fastapi]>=2.0.0    # error tracking + perf monitoring (opt-in via SENTRY_DSN)
 
 # --- Agent interface (MCP) ---
 # Model Context Protocol server SDK. Exposes the retrieval engine to IDE agents
