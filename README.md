@@ -488,11 +488,15 @@ so vector relevance itself has no regression coverage. And the accuracy ceiling 
 
 ### The engine (local, single-tenant)
 
-> **The engine needs Python 3.12 or newer.** On 3.11, LadybugDB 0.18.3 loads the VECTOR
+> **The engine needs Python 3.12 or newer.** On 3.11, LadybugDB 0.18.3 loaded the VECTOR
 > extension fine but `CREATE_VECTOR_INDEX` dies with `RuntimeError: Caught an unknown
 > exception!`, so ingestion fails at the index build. Verified working on 3.12.3 and 3.13.7.
 > (The `graphsight` and `graphsight-langgraph` packages are unaffected, they never touch
 > LadybugDB and support 3.10+.)
+>
+> **Windows: OpenSSL.** LadybugDB's Windows wheels link to OpenSSL 3 without shipping it. The engine looks for
+> `libssl-3-x64.dll` on `PATH` and in Git for Windows, so it works if Git is installed. Otherwise
+> install OpenSSL 3 (`winget install ShiningLight.OpenSSL.Light`) and add its folder to `PATH`.
 >
 > **Windows: install from a short path.** `torch` ships header files deep enough to exceed
 > the 260-character path limit, so a venv under a long nested directory fails with

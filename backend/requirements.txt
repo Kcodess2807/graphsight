@@ -5,9 +5,9 @@
 # The engine is its own package: pip install -e ../graphsight-memory first.
 
 # --- Storage Core ---
-# ponytail: pinned. 0.21+ needs a separately downloaded C API lib
-# (LBUG_C_API_LIB_PATH); unpin once that's wired into setup and CI.
-ladybug==0.18.3
+# Same range as graphsight-memory. On Windows it also needs the OpenSSL 3 DLLs
+# (Git for Windows has them); see graphsight_memory/db.py.
+ladybug>=0.23.1,<0.24
 
 # ---Embeddings (local, 384-dim) ---
 sentence-transformers>=2.7.0   # all-MiniLM-L6-v2 -> FLOAT[384]
