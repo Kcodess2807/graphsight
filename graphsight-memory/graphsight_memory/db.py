@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Sequence
+
+if os.name == "nt":
+    # ponytail: ladybug's Windows wheels link to OpenSSL 3 but don't ship it, so
+    # borrow the DLLs from PATH or Git for Windows. Drop when the wheel bundles them.
+    for _dir in [*os.environ.get("PATH", "").split(os.pathsep), r"C:\Program Files\Git\mingw64\bin"]:
+        if _dir and os.path.isfile(os.path.join(_dir, "libssl-3-x64.dll")):
+            os.add_dll_directory(_dir)
+            break
 
 import ladybug as lb
 

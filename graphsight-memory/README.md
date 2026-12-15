@@ -86,3 +86,7 @@ everything in the prompt did as well. [The full evaluation](https://github.com/K
 
 Python 3.12 or later. The store is [LadybugDB](https://github.com/LadybugDB/ladybug), an
 embedded graph database with a vector index, in a single file.
+
+On Windows, LadybugDB's wheels link to OpenSSL 3 without shipping it. The engine looks for
+`libssl-3-x64.dll` on `PATH` and in Git for Windows, so it works if Git is installed. Otherwise
+install OpenSSL 3 (`winget install ShiningLight.OpenSSL.Light`) and add its folder to `PATH`.
