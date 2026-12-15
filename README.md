@@ -246,7 +246,7 @@ flowchart TB
 
 | Layer | Technology | Role |
 |---|---|---|
-| **Embeddings** | `sentence-transformers` · `all-MiniLM-L6-v2` | 384-dim vectors (cosine) |
+| **Embeddings** | `fastembed` (ONNX) · `all-MiniLM-L6-v2` | 384-dim vectors (cosine) |
 | **Entity extraction** | **GLiNER**, with **spaCy** as fallback | Zero-shot NER. spaCy runs when GLiNER can't load |
 | **Storage** | **LadybugDB** (embedded, Kùzu-lineage) | Single-file hybrid vector + graph store, native HNSW |
 | **LLM, router intent** | **Groq** · `qwen/qwen3.8-27b` | Query intent classification; falls back to OpenRouter when unset |
@@ -382,17 +382,18 @@ relation labels on traced edges and an age chip on nodes, so you can see *why* s
 
 ## Measured behaviour
 
-**End to end, real embeddings.** `pallets/click`, 50 PRs + 50 issues + 50 commits with files
-and reviews, `all-MiniLM-L6-v2` on CPU, warm:
+**End to end, real embeddings.** The `pallets/click` snapshot (25 PRs + 25 issues + 25 commits
+with files and reviews), `all-MiniLM-L6-v2` on CPU, warm:
 
 ```
-p50 71ms · p95 90ms · mean 71ms · min/max 56/92ms   (n=32, 274-node graph)
-ingest 78.2s   cold start: 46s import + 8.4s model load
+graph   173 nodes, 359 typed edges
+recall  p50 28 ms · p95 32 ms · mean 28 ms · min/max 23/33 ms   (n=64)
 ```
 
-That p50 is the whole `route()` path: query embedding, HNSW search, graph traversal, fusion,
-document attach. The cold start is paid once per process and is entirely `torch` plus the
-model, which is the strongest argument for an ONNX or hosted embedding option.
+That p50 is the whole recall path: query embedding, HNSW search, graph walk of up to three
+hops, fusion, context build. No LLM call and no network. Reproduce it with
+`python demo/bench_latency.py`. The embedder runs on ONNX through `fastembed`; the earlier
+`torch` build took 71 ms on the same path.
 
 **Scale and concurrency.** `fastapi/fastapi`, 100 PRs + 100 issues + 100 commits, with a
 stubbed embedder so the numbers isolate the store rather than the model:
@@ -404,7 +405,7 @@ concurrency  115 q/s across 32 threads, 0 errors (read pool = 10)
 ingest       98.4s wall (concurrent per-PR detail fetch)
 ```
 
-The gap between 18ms and 71ms is the embedder: roughly 50ms per query to encode.
+The gap between 18 ms and 28 ms is the embedder: roughly 10 ms per query to encode.
 
 **Hostile input.** No crash on: null user, null body, malformed dates, emoji logins, a
 5000-repeat body, a self-referencing PR, or a 2000-file diff. Empty / whitespace / 50k-char /
@@ -412,9 +413,9 @@ null-byte queries all return normally. A Cypher injection attempt
 (`'; MATCH (n) DETACH DELETE n; //`) left all 1274 nodes intact. The parameterized queries
 hold.
 
-**Test suite.** 80 tests. Scoring logic runs against a fake store (no driver, no model
+**Test suite.** 133 tests: 87 backend, 14 engine, 32 viewer and tracer. Scoring logic runs against a fake store (no driver, no model
 download); `test_db_integration.py` runs the real DDL, migration and `MERGE ... ON MATCH`
-clauses through LadybugDB. CI installs `pytest ladybug numpy pandas requests tqdm` (no torch), 
+clauses through LadybugDB. CI installs the engine package plus `pytest` and `tqdm` (no torch),
 so the whole job finishes in seconds.
 
 ---
@@ -442,17 +443,25 @@ against GitHub's records. `pytest` is held out: its tasks were committed before 
 
 | Setup | click (dev) | pytest (held-out) | Both |
 |---|---|---|---|
-| Full context | 80/81 | 91/94 | 171/175 |
-| BM25 | 75/81 | 80/94 | 155/175 |
-| Graph | 69/81 | 85/94 | 154/175 |
-| Vector | 42/81 | 46/94 | 88/175 |
+| Full context | 80/81 | 90/94 | 170/175 |
+| BM25 | 75/81 | 82/94 | 157/175 |
+| Graph | 69/81 | 84/94 | 153/175 |
+| Vector | 41/81 | 47/94 | 88/175 |
 
-The graph and BM25 are tied: each was alone in being right on 18 and 19 tasks, and they split
-the two repos. The graph clearly beats plain vector search. Token savings against BM25 ran from
-57% on click to 16% on pytest, so they don't generalize. Episodic recall improved 4 follow-up
-tasks and worsened none, on tasks built so a past run could help, which isn't proof yet.
+These are from the rerun with three-hop walks; the first run, with two hops, scored the graph
+154 and BM25 155. The graph and BM25 are tied: the graph alone was right on 17 tasks and BM25
+alone on 21, and they split the two repos. The graph clearly beats plain vector search. Token
+savings against BM25 ran from 49% on click to 19% on pytest, so they don't generalize. Episodic
+recall improved 4 follow-up tasks and worsened none, on tasks built so a past run could help,
+which isn't proof yet.
 
-Full context beat every retriever, 171 of 175, because each snapshot is small enough to fit in
+**Joins.** A join needs a fact the agent was told plus a fact GitHub records. The first
+pre-registered join test, on pytest, missed its bar: graph memory 19 of 29 against 12 for
+replaying past statements. After the walk went to three hops, a second pre-registered test on
+`pydantic` met it: 27 of 28 against 10. Full context scored 22 of 28 there, or 28 if "Lisbon"
+is accepted for "Lisbon office".
+
+Full context beat every retriever, 170 of 175, because each snapshot is small enough to fit in
 one prompt. These runs compare the retrievers with each other. They don't show that retrieval
 is needed at this size, and nothing here has been measured on a repo too large for one prompt.
 
@@ -466,8 +475,8 @@ Honest accounting of what is finished, what is partial, and what is not measured
 
 | Layer | Status |
 |---|---|
-| `graphsight` viewer + `graphsight-langgraph` tracer | **Real**, published at 0.3.1, install-verified from PyPI |
-| Retrieval engine (ingest → curate → route → trace) | **Real**, 80 tests, live-verified against `fastapi/fastapi` and `pallets/click` |
+| `graphsight` viewer + `graphsight-langgraph` tracer | **Real**, published at 0.3.3, install-verified from PyPI |
+| Retrieval engine (ingest → curate → route → trace) | **Real**, 133 tests, live-verified against `fastapi/fastapi` and `pallets/click` |
 | Structured GitHub ingest (typed, dated edges) | **Real**, exercised against the live API |
 | Studio UI (trace canvas, streamed answers, citations, sessions) | **Real**, wired to the live API with an offline sample fallback |
 | Multi-tenant pipeline | On the `saas-control-plane` branch, not `main`; see [Multi-tenant mode](#multi-tenant-mode) |
