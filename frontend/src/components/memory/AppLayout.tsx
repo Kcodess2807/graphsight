@@ -5,7 +5,6 @@ import { CommandPanel, type SuggestedTrace } from "./CommandPanel";
 import { GraphCanvas, type FocusRequest } from "./GraphCanvas";
 import { InspectorPanel } from "./InspectorPanel";
 import { cn, MOD_KEY } from "@/lib/utils";
-import type { ChatSessionDto } from "@/lib/api";
 import type { TraceNode, TraceState } from "@/types/trace";
 
 const SIDEBAR_W = 300;
@@ -22,10 +21,6 @@ interface AppLayoutProps {
   recentQueries: string[];
   // omitted for imported traces, which have no backend to query
   onQuery?: (q: string) => void;
-  // optional session history (signed-in users)
-  sessions?: ChatSessionDto[];
-  activeSessionId?: string | null;
-  onSelectSession?: (id: string) => void;
   onNewChat?: () => void;
   newChatLabel?: string;
 }
@@ -43,9 +38,6 @@ export function AppLayout({
   suggestions,
   recentQueries,
   onQuery,
-  sessions,
-  activeSessionId,
-  onSelectSession,
   onNewChat,
   newChatLabel,
 }: AppLayoutProps) {
@@ -125,9 +117,6 @@ export function AppLayout({
             onQuery={onQuery}
             onCite={citeNode}
             inputRef={inputRef}
-            sessions={sessions}
-            activeSessionId={activeSessionId}
-            onSelectSession={onSelectSession}
             onNewChat={onNewChat}
             newChatLabel={newChatLabel}
           />

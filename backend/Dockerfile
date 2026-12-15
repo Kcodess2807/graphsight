@@ -1,9 +1,8 @@
-# TraceRAG backend — Hugging Face Spaces (Docker SDK), single warm instance.
+# The Graphsight API as one container (this is what the Hugging Face Space runs).
+# Build from the repo root:  docker build -f backend/Dockerfile .
 FROM python:3.12-slim
 
-# Build deps for any source-built wheels (as root).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential && \
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 # HF Spaces convention: run as uid 1000 with a writable home.
@@ -12,29 +11,25 @@ USER user
 ENV HOME=/home/user \
     PATH=/home/user/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/home/user/.cache/huggingface \
-    TRACERAG_DB_PATH=/home/user/app/graphs/fastapi__fastapi.lbug
+    FASTEMBED_CACHE_PATH=/home/user/.cache/fastembed \
+    TRACERAG_DB_PATH=/home/user/app/graphs/pydantic__pydantic.lbug
 WORKDIR /home/user/app
 
-# Python deps first so this layer caches across code changes.
-# Install CPU-only torch up front — otherwise sentence-transformers pulls the
-# CUDA build (~1 GB of GPU libs) that's useless on CPU-only Spaces.
-# Built from the repo root (docker-compose sets the context), so the engine package is visible.
-COPY --chown=user backend/requirements.txt .
 COPY --chown=user graphsight-memory /home/user/graphsight-memory
+COPY --chown=user graphsight-langgraph /home/user/graphsight-langgraph
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir /home/user/graphsight-memory && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir /home/user/graphsight-memory "/home/user/graphsight-langgraph[example]" \
+      fastapi "uvicorn[standard]" slowapi \
+      "mcp>=1.2.0,<2" openai python-dotenv tqdm
 
-# Pre-pull the runtime models so the first request isn't a cold download:
-# MiniLM embedder (ONNX) + spaCy small model. GLiNER is ingest-only, so it is skipped.
-RUN python -m spacy download en_core_web_sm && \
-    python -c "from graphsight_memory.embed import embedder; embedder('all-MiniLM-L6-v2')"
-
-# App code + the baked-in, read-only demo graphs.
 COPY --chown=user backend/ .
 
+# Bake in the embedding model, the vector extension and three graphs built from
+# frozen snapshots, so a cold start needs no downloads.
+RUN for r in pallets/click:pallets_click pytest-dev/pytest:pytest_dev_pytest pydantic/pydantic:pydantic_pydantic; do \
+      python scripts/ingest_github.py --repo "${r%%:*}" --snapshot "eval/corpus/${r##*:}.json" --no-text --reset || exit 1; \
+    done && ls -la graphs
+
 EXPOSE 7860
-# One worker: the in-memory rate limiter + single-file LadybugDB require it.
+# One worker: the in-memory rate limiter and single-file LadybugDB require it.
 CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "7860", "--workers", "1"]

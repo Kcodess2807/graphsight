@@ -14,7 +14,6 @@ except ImportError:
     pass
 
 DB_PATH = Path(os.getenv("TRACERAG_DB_PATH", "memory.lbug"))
-DATASETS_DIR = Path(os.getenv("TRACERAG_DATASETS_DIR", "datasets"))
 
 
 EMBED_MODEL = os.getenv("TRACERAG_EMBED_MODEL", "all-MiniLM-L6-v2")
@@ -23,18 +22,18 @@ EMBED_DIM = 384  # must match the FLOAT[384] schema column
 # Concurrency: LadybugDB parallelizes reads across connections (it releases the
 # GIL in C++), so a small pool of read connections removes the single-connection
 # convoy seen under load. Writes stay on one dedicated connection (single-writer).
-DB_POOL_SIZE = int(os.getenv("TRACERAG_DB_POOL_SIZE", "10"))
-DB_POOL_TIMEOUT = float(os.getenv("TRACERAG_DB_POOL_TIMEOUT", "15"))  # s to wait for a free conn
+DB_POOL_SIZE = 10
+DB_POOL_TIMEOUT = 15  # s to wait for a free conn
 # Embedding is CPU-heavy; bound concurrent encodes so they can't starve request
 # threads. torch releases the GIL during encode, so threads (not processes) suffice.
-EMBED_WORKERS = int(os.getenv("TRACERAG_EMBED_WORKERS", "4"))
+EMBED_WORKERS = 4
 # Query-side entity extraction (spaCy) is GIL-bound; cache results so repeated
 # queries skip it. 0 disables (ingest path). Bounded LRU — no unbounded growth.
-QUERY_EXTRACT_CACHE = int(os.getenv("TRACERAG_QUERY_EXTRACT_CACHE", "512"))
+QUERY_EXTRACT_CACHE = 512
 # Cap query length before retrieval. spaCy work grows with input size, so an
 # oversized query is a CPU-DoS (a 50 KB query stalled a worker for ~90s in
 # testing). Real questions are short; truncate the rest. Guards embed + extract.
-MAX_QUERY_CHARS = int(os.getenv("TRACERAG_MAX_QUERY_CHARS", "2000"))
+MAX_QUERY_CHARS = 2000
 
 # CORS allow-list. "*" (default) accepts any origin — fine for local/dev. In
 # production set CORS_ORIGINS to your frontend origin(s), comma-separated,
@@ -50,36 +49,27 @@ CORS_ORIGINS = [
 # agent can't walk the whole graph or dump every document in one call.
 MCP_ENABLED = os.getenv("TRACERAG_MCP_ENABLED", "1") not in ("0", "false", "False")
 MCP_MOUNT_PATH = os.getenv("TRACERAG_MCP_MOUNT_PATH", "/mcp")
-MCP_MAX_HOPS = int(os.getenv("TRACERAG_MCP_MAX_HOPS", "4"))       # trace_impact depth ceiling
-MCP_MAX_IMPACT = int(os.getenv("TRACERAG_MCP_MAX_IMPACT", "50"))  # blast-radius payload cap
-MCP_MAX_CANDIDATES = int(os.getenv("TRACERAG_MCP_MAX_CANDIDATES", "10"))  # find_entity cap
-MCP_CITATIONS_PER_NODE = int(os.getenv("TRACERAG_MCP_CITATIONS_PER_NODE", "2"))
-MCP_SNIPPET_CHARS = int(os.getenv("TRACERAG_MCP_SNIPPET_CHARS", "280"))
+MCP_MAX_HOPS = 4       # trace_impact depth ceiling
+MCP_MAX_IMPACT = 50  # blast-radius payload cap
+MCP_MAX_CANDIDATES = 10  # find_entity cap
+MCP_CITATIONS_PER_NODE = 2
+MCP_SNIPPET_CHARS = 280
 # Impact-trace fan-out. Unlike the RAG graph arm (small K, aggressive hub
 # suppression for latency), an impact query WANTS the full neighborhood of the
 # entity asked about. So the seed is expanded with a generous degree cap + wider
 # K; deeper hops keep the normal MAX_DEGREE so a *downstream* super-hub still
 # can't explode the traversal. MCP_MAX_IMPACT bounds the final payload regardless.
-MCP_NEIGHBOR_K = int(os.getenv("TRACERAG_MCP_NEIGHBOR_K", "25"))
-MCP_SEED_MAX_DEGREE = int(os.getenv("TRACERAG_MCP_SEED_MAX_DEGREE", "200"))
+MCP_NEIGHBOR_K = 25
+MCP_SEED_MAX_DEGREE = 200
 # Floor for the semantic fallback when auto-resolving a seed name: below this
 # cosine similarity, treat the name as unresolved (tell the agent to use
 # find_entity) rather than tracing a spurious weak match.
 # write tools (remember, forget) only exist when this is set; every call must pass it
 MCP_WRITE_TOKEN = os.getenv("TRACERAG_MCP_WRITE_TOKEN") or None
-MCP_RESOLVE_MIN_SIM = float(os.getenv("TRACERAG_MCP_RESOLVE_MIN_SIM", "0.40"))
+MCP_RESOLVE_MIN_SIM = 0.40
 
 # The org every request maps to. Single tenant; the multi-tenant control plane
 # lives on the saas-control-plane branch.
-
-# Sentry error tracking + performance monitoring. Fully optional: unset DSN =
-# disabled, so local/dev runs are untouched. traces_sample_rate is 1.0 (trace
-# everything) in dev; scale down in production (e.g. 0.1) to cap overhead/cost.
-SENTRY_DSN = os.getenv("SENTRY_DSN")
-SENTRY_ENABLED = bool(SENTRY_DSN)
-SENTRY_ENVIRONMENT = os.getenv("SENTRY_ENVIRONMENT", "development")
-SENTRY_TRACES_SAMPLE_RATE = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "1.0"))
-
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
@@ -95,34 +85,11 @@ GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 
 
-# --- Clerk auth (backend token verification) ---
-# CLERK_ISSUER is your Clerk instance URL, e.g. https://your-app.clerk.accounts.dev
-# (production: your custom Clerk domain). Leave it UNSET for local dev and the API
-# runs in dev-bypass mode — no token required. Set it and auth is enforced.
-CLERK_ISSUER = os.getenv("CLERK_ISSUER")
-# JWKS = Clerk's published public keys. Defaults to the standard well-known path
-# under the issuer; override only if you proxy it somewhere else.
-CLERK_JWKS_URL = os.getenv("CLERK_JWKS_URL") or (
-    f"{CLERK_ISSUER.rstrip('/')}/.well-known/jwks.json" if CLERK_ISSUER else None
-)
-# Optional allow-list of authorized parties (the `azp` claim = the frontend
-# origin a token was minted for). Comma-separated, e.g. "http://localhost:5173".
-CLERK_AUTHORIZED_PARTIES = tuple(
-    p.strip()
-    for p in os.getenv("CLERK_AUTHORIZED_PARTIES", "").split(",")
-    if p.strip()
-)
-# Auth is enforced only when an issuer is configured.
-CLERK_ENABLED = bool(CLERK_ISSUER)
-# The user id every request runs as in dev-bypass mode (Clerk unconfigured).
-DEV_USER_ID = os.getenv("TRACERAG_DEV_USER_ID", "dev-user")
-
-
 # two-tier curation thresholds (cosine sim): >=fast auto-merge, >=deep ask llm, else new node
-FAST_MERGE_THRESHOLD = float(os.getenv("TRACERAG_FAST_MERGE", "0.92"))
-DEEP_MERGE_THRESHOLD = float(os.getenv("TRACERAG_DEEP_MERGE", "0.85"))
+FAST_MERGE_THRESHOLD = 0.92
+DEEP_MERGE_THRESHOLD = 0.85
 
-CURATION_TOP_K = int(os.getenv("TRACERAG_CURATION_TOP_K", "5"))
+CURATION_TOP_K = 5
 
 
 # hybrid router weights (vector + graph = 1)
@@ -140,18 +107,18 @@ SEMANTIC_QUERY_MARKERS = (
     "describe", "what is", "how does", "concept", "definition", "purpose of",
 )
 
-TOP_K_VECTOR = int(os.getenv("TRACERAG_TOP_K_VECTOR", "10"))
-TOP_K_GRAPH = int(os.getenv("TRACERAG_TOP_K_GRAPH", "10"))
+TOP_K_VECTOR = 10
+TOP_K_GRAPH = 10
 
-GRAPH_SEED_TOP_N = int(os.getenv("TRACERAG_GRAPH_SEED_TOP_N", "3"))
-GRAPH_SEED_MIN_SIM = float(os.getenv("TRACERAG_GRAPH_SEED_MIN_SIM", "0.35"))
-GRAPH_NEIGHBOR_K = int(os.getenv("TRACERAG_GRAPH_NEIGHBOR_K", "5"))
+GRAPH_SEED_TOP_N = 3
+GRAPH_SEED_MIN_SIM = 0.35
+GRAPH_NEIGHBOR_K = 5
 # Three hops, because a told fact is one hop on its own: team -> file -> PR -> author.
 # At two the walk found the PR and never its author, and at a cap of 20 the fact that
 # answered was cut. Both were needed: either change alone left 4 of 6 joins unanswered.
-GRAPH_MAX_HOPS = int(os.getenv("TRACERAG_GRAPH_MAX_HOPS", "3"))
-GRAPH_MAX_FACTS = int(os.getenv("TRACERAG_GRAPH_MAX_FACTS", "60"))  # relations handed to the answer model
-MAX_DEGREE = int(os.getenv("TRACERAG_MAX_DEGREE", "10"))  # skip hub nodes above this degree
+GRAPH_MAX_HOPS = 3
+GRAPH_MAX_FACTS = 60  # relations handed to the answer model
+MAX_DEGREE = 10  # skip hub nodes above this degree
 
 
 GLINER_MODEL = os.getenv("TRACERAG_GLINER_MODEL", "urchade/gliner_medium-v2.1")
@@ -164,13 +131,13 @@ SPACY_ALLOWED_LABELS = ("PERSON", "ORG", "PRODUCT", "GPE",
                         "TICKET", "PULL_REQUEST", "SERVICE")
 SPACY_BLOCKED_LABELS = ("CARDINAL", "DATE", "TIME", "PERCENT", "MONEY",
                         "QUANTITY", "ORDINAL")
-MIN_ENTITY_CHARS = int(os.getenv("TRACERAG_MIN_ENTITY_CHARS", "3"))
+MIN_ENTITY_CHARS = 3
 
-GLINER_THRESHOLD = float(os.getenv("TRACERAG_GLINER_THRESHOLD", "0.55"))
+GLINER_THRESHOLD = 0.55
 
 # word-based sliding window so long docs don't drop entities past gliner's limit
-GLINER_WINDOW_WORDS = int(os.getenv("TRACERAG_GLINER_WINDOW_WORDS", "300"))
-GLINER_WINDOW_OVERLAP = int(os.getenv("TRACERAG_GLINER_WINDOW_OVERLAP", "50"))
+GLINER_WINDOW_WORDS = 300
+GLINER_WINDOW_OVERLAP = 50
 
 
 
@@ -202,9 +169,9 @@ RELATION_WEIGHTS = {
     RELATION_REPORTED: 0.75,
     RELATION_CO_OCCURS: 0.35,   # proximity is a hint, not a fact
 }
-DEFAULT_RELATION_WEIGHT = float(os.getenv("TRACERAG_DEFAULT_REL_WEIGHT", "0.5"))
+DEFAULT_RELATION_WEIGHT = 0.5
 # an agent's own fact: above a proximity guess, below anything read from the API
-AGENT_FACT_WEIGHT = float(os.getenv("TRACERAG_AGENT_FACT_WEIGHT", "0.6"))
+AGENT_FACT_WEIGHT = 0.6
 
 # Recency: score *= 0.5 ** (age_days / half_life) — at half_life days an item
 # keeps half its score. Incidents go stale in weeks, service definitions in a
@@ -220,9 +187,9 @@ RECENCY_HALF_LIFE_DAYS = {
     "Service": 365.0,
     "Repo": 365.0,
 }
-DEFAULT_HALF_LIFE_DAYS = float(os.getenv("TRACERAG_HALF_LIFE_DAYS", "90"))
+DEFAULT_HALF_LIFE_DAYS = 90
 # Never decay an item to nothing — old but on-topic still beats unrelated.
-RECENCY_FLOOR = float(os.getenv("TRACERAG_RECENCY_FLOOR", "0.35"))
+RECENCY_FLOOR = 0.35
 # Set to a unix time to age items against a fixed clock; evals pin it so a frozen
 # snapshot scores the same next month. None means the real clock.
 RECENCY_NOW: float | None = None

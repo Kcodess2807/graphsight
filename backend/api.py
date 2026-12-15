@@ -14,12 +14,13 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi import _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
 
 from graphsight_memory import config
 from graphsight_memory.db import TraceDB
@@ -31,34 +32,14 @@ from graphsight_memory.relations import RELATIONS
 from graphsight_memory.router import TraceRouter, shutdown_embed_executor
 from graphsight_memory.integrations.langchain import format_page_content
 
-from auth import get_current_user
 from cache import LRUCache
-from database import init_db
-from ratelimit import limiter, LLM_RATE_LIMIT
-from routers import history
 import mcp_server
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("tracerag.api")
 
-# Error tracking + performance monitoring. No-op when SENTRY_DSN is unset, so
-# dev runs are unaffected. Initialized before the app is created so Sentry's
-# auto-enabled FastAPI/Starlette/asyncio/threading integrations hook in — the
-# asyncio + threading ones are what capture errors raised inside our async
-# routes and the embed ThreadPoolExecutor (they re-raise via future.result()).
-if config.SENTRY_ENABLED:
-    import sentry_sdk
-
-    sentry_sdk.init(
-        dsn=config.SENTRY_DSN,
-        environment=config.SENTRY_ENVIRONMENT,
-        traces_sample_rate=config.SENTRY_TRACES_SAMPLE_RATE,
-        send_default_pii=False,  # don't ship request bodies / auth headers to Sentry
-    )
-    logger.info(
-        "Sentry enabled (env=%s, traces_sample_rate=%.2f)",
-        config.SENTRY_ENVIRONMENT, config.SENTRY_TRACES_SAMPLE_RATE,
-    )
+limiter = Limiter(key_func=get_remote_address)
+LLM_RATE_LIMIT = "10/minute"   # the answer endpoints call a billed model
 
 _state: dict = {}
 
@@ -86,12 +67,6 @@ async def lifespan(app: FastAPI):
         logger.info("Warmup complete (embedder + executor threads + spaCy primed).")
     except Exception as exc:  # noqa: BLE001 — warmup is best-effort
         logger.warning("Router warmup skipped (%s).", exc)
-
-    # history is optional; api still boots without it
-    try:
-        init_db()
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Postgres history disabled (%s).", exc)
 
     mcp_server.set_tenant_provider(_mcp_tenant)
 
@@ -130,8 +105,6 @@ app = FastAPI(title="TraceRAG STUDIO API", version="0.1.0", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-app.include_router(history.router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,  # "*" by default; lock to the frontend in prod
@@ -154,7 +127,6 @@ elif config.MCP_ENABLED:
 class TraceRequest(BaseModel):
     query: str
     top_k: int | None = None
-    session_id: str | None = None  # set -> persist this execution
 
 
 class SubgraphRequest(BaseModel):
@@ -162,10 +134,7 @@ class SubgraphRequest(BaseModel):
 
 
 @app.post("/api/trace")
-async def trace(
-    req: TraceRequest,
-    user_id: str = Depends(get_current_user),           # who (Clerk user)
-) -> dict:
+async def trace(req: TraceRequest) -> dict:
     """Run the router and return the full trace for visualization."""
     router = _state["router"]
     # aroute offloads the blocking hybrid retrieval (DB pool + embed pool) off
@@ -176,23 +145,6 @@ async def trace(
     for node, result in zip(response.results, payload["results"]):
         result["page_content"] = format_page_content(node)
     payload["context"] = router.build_context(response.results, response.facts)
-    if req.session_id:
-        # Ownership check (write-side IDOR): only persist into a session that
-        # belongs to the authenticated user. Unknown session → 404; someone
-        # else's session → 403. A query with no session_id stays anonymous.
-        # Postgres calls are blocking → run them off the loop too.
-        owner = await asyncio.to_thread(history.session_owner, req.session_id)
-        if owner is None:
-            raise HTTPException(status_code=404, detail="session not found")
-        if owner != user_id:
-            raise HTTPException(status_code=403, detail="not your session")
-        payload["trace_id"] = await asyncio.to_thread(
-            history.persist_trace,
-            session_id=req.session_id,
-            query=req.query,
-            execution_plan=payload["trace_log"],
-            graph_payload=payload["results"],
-        )
     return payload
 
 
@@ -347,8 +299,7 @@ def demo_snapshots() -> dict:
 
 @app.post("/api/demo/ingest")
 @limiter.limit("20/hour")
-def demo_ingest(request: Request, req: IngestRequest,
-                _user: str = Depends(get_current_user)) -> dict:
+def demo_ingest(request: Request, req: IngestRequest) -> dict:
     """Build a graph from one repository and make it the active one."""
     repo = req.repo.strip().removeprefix("https://github.com/").strip("/")
     if not _REPO_RE.fullmatch(repo):
@@ -445,8 +396,7 @@ def demo_agent_trace(request: Request, repo: str, question: str = "") -> dict:
 
 @app.post("/api/demo/remember")
 @limiter.limit("60/hour")
-def demo_remember(request: Request, req: FactRequest,
-                  _user: str = Depends(get_current_user)) -> dict:
+def demo_remember(request: Request, req: FactRequest) -> dict:
     """Store SUBJECT RELATION OBJECT as a fact the agent was told."""
     if not req.object.strip():
         raise HTTPException(status_code=422, detail="Say what the subject is related to.")
@@ -457,8 +407,7 @@ def demo_remember(request: Request, req: FactRequest,
 
 @app.post("/api/demo/retract")
 @limiter.limit("60/hour")
-def demo_retract(request: Request, req: FactRequest,
-                 _user: str = Depends(get_current_user)) -> dict:
+def demo_retract(request: Request, req: FactRequest) -> dict:
     """End every live fact of this relation on the subject."""
     with _DEMO_LOCK:
         return {"ended": _demo_memory().retract(req.subject, _demo_relation(req.relation))}
@@ -557,11 +506,10 @@ def _answer_client():
 
 
 @app.post("/api/answer")
-@limiter.limit(LLM_RATE_LIMIT)  # per-user cap; needs the `request` param below
+@limiter.limit(LLM_RATE_LIMIT)
 def answer(
     request: Request,  # required by slowapi to read the rate-limit key
     req: AnswerRequest,
-    _user: str = Depends(get_current_user),  # require a valid token (LLM = billed)
 ) -> dict:
     """Plain-language answer grounded in the retrieved context, cached per (query, context)."""
     key = _answer_key(req.query, req.context)
@@ -587,12 +535,10 @@ def answer(
 
 
 @app.post("/api/answer/stream")
-@limiter.limit(LLM_RATE_LIMIT)  # same per-user cap — the streaming twin hits the
-                               # same billing API, so it must be capped too
+@limiter.limit(LLM_RATE_LIMIT)
 def answer_stream(
     request: Request,  # required by slowapi to read the rate-limit key
     req: AnswerRequest,
-    _user: str = Depends(get_current_user),  # require a valid token (LLM = billed)
 ) -> StreamingResponse:
     """Same answer as /api/answer, streamed token-by-token as plain UTF-8 chunks."""
 

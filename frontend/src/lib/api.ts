@@ -1,21 +1,10 @@
 import type { EntityType, MemoryFact, TraceEdge, TraceNode, TraceState } from "@/types/trace";
 import { layoutGraph } from "@/lib/layout";
-import { getAuthToken } from "@/lib/authToken";
 
 // override with VITE_API_BASE
 export const API_BASE =
   (import.meta.env.VITE_API_BASE as string | undefined) ??
   "http://localhost:8000";
-
-// merge a Bearer token into request headers when the user is signed in.
-// Returns the base headers unchanged when there's no token (unauthenticated /
-// Clerk disabled), which the backend's dev-bypass mode still accepts locally.
-async function authHeaders(
-  base: Record<string, string> = {}
-): Promise<Record<string, string>> {
-  const token = await getAuthToken();
-  return token ? { ...base, Authorization: `Bearer ${token}` } : base;
-}
 
 export interface TraceGraphHop {
   from_id: string;
@@ -83,23 +72,6 @@ export interface SubgraphResponse {
   edges: SubgraphEdge[];
 }
 
-export interface ChatSessionDto {
-  id: string;
-  user_id: string;
-  title: string;
-  created_at: string;
-}
-
-// graph_payload = router results, execution_plan = trace_log; enough to rebuild the canvas
-export interface TraceLogDto {
-  id: string;
-  session_id: string;
-  query: string;
-  execution_plan: TraceLog;
-  graph_payload: TraceResult[];
-  created_at: string;
-}
-
 // carries the status so the UI can say what actually went wrong
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
@@ -110,7 +82,7 @@ export class ApiError extends Error {
 async function postJSON<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: await authHeaders({ "Content-Type": "application/json" }),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -120,55 +92,19 @@ async function postJSON<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function getJSON<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: await authHeaders(),
-  });
+  const res = await fetch(`${API_BASE}${path}`);
   if (!res.ok) {
     throw new ApiError(res.status, `${path} → HTTP ${res.status} ${res.statusText}`);
   }
   return (await res.json()) as T;
 }
 
-// pass sessionId to persist the execution to history
-export function fetchTrace(
-  query: string,
-  sessionId?: string
-): Promise<TraceResponse> {
-  return postJSON<TraceResponse>("/api/trace", {
-    query,
-    session_id: sessionId,
-  });
+export function fetchTrace(query: string): Promise<TraceResponse> {
+  return postJSON<TraceResponse>("/api/trace", { query });
 }
 
 export function fetchSubgraph(nodeIds: string[]): Promise<SubgraphResponse> {
   return postJSON<SubgraphResponse>("/api/subgraph", { node_ids: nodeIds });
-}
-
-// create a new session, or rename an existing one when sessionId is set
-export function createSession(
-  userId: string,
-  title: string,
-  email?: string,
-  sessionId?: string
-): Promise<ChatSessionDto> {
-  return postJSON<ChatSessionDto>("/api/sessions", {
-    user_id: userId,
-    title,
-    email,
-    session_id: sessionId,
-  });
-}
-
-export function listSessions(userId: string): Promise<ChatSessionDto[]> {
-  return getJSON<ChatSessionDto[]>(
-    `/api/sessions?user_id=${encodeURIComponent(userId)}`
-  );
-}
-
-export function fetchSessionTraces(sessionId: string): Promise<TraceLogDto[]> {
-  return getJSON<TraceLogDto[]>(
-    `/api/sessions/${encodeURIComponent(sessionId)}/traces`
-  );
 }
 
 export interface Suggestion {
@@ -223,7 +159,7 @@ export async function streamAnswer(
 
   const res = await fetch(`${API_BASE}/api/answer/stream`, {
     method: "POST",
-    headers: await authHeaders({ "Content-Type": "application/json" }),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, context }),
   });
   // no streamable body (older browser / buffering proxy) - fall back to a single read
@@ -449,34 +385,15 @@ export function adaptToTraceState(
 }
 
 // trace -> extract node ids -> subgraph -> merge + lay out into a TraceState
-export async function runTraceQuery(
-  query: string,
-  sessionId?: string
-): Promise<TraceState> {
+export async function runTraceQuery(query: string): Promise<TraceState> {
   const t0 = performance.now();
-  const trace = await fetchTrace(query, sessionId);
+  const trace = await fetchTrace(query);
   const nodeIds = allTraceNodeIds(trace);
   const subgraph = nodeIds.length
     ? await fetchSubgraph(nodeIds)
     : { nodes: [], edges: [] };
   const elapsed = performance.now() - t0;
   return adaptToTraceState(query, trace, subgraph, elapsed);
-}
-
-// rebuild a TraceState from a persisted log (re-fetches subgraph geometry, no LLM)
-export async function hydrateTraceFromLog(
-  log: TraceLogDto
-): Promise<TraceState> {
-  const trace: TraceResponse = {
-    query: log.query,
-    results: log.graph_payload ?? [],
-    trace_log: log.execution_plan,
-  };
-  const nodeIds = allTraceNodeIds(trace);
-  const subgraph = nodeIds.length
-    ? await fetchSubgraph(nodeIds)
-    : { nodes: [], edges: [] };
-  return adaptToTraceState(log.query, trace, subgraph, 0);
 }
 
 // ---- /demo: ingest a repository, then teach it facts ------------------------
@@ -498,7 +415,7 @@ export interface IngestResult {
 async function demoPost<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: await authHeaders({ "Content-Type": "application/json" }),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) {

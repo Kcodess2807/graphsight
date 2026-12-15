@@ -22,27 +22,15 @@ def _normalize(vec) -> list[float]:
 
 @lru_cache(maxsize=4)
 def embedder(model: str) -> Callable[[str], list[float]]:
-    """text -> unit vector. fastembed when installed, else sentence-transformers."""
-    name = model if "/" in model else f"sentence-transformers/{model}"
-    try:
-        from fastembed import TextEmbedding
-    except ImportError:
-        TextEmbedding = None
-    if TextEmbedding is not None:
-        logger.info("Loading embedder %s (onnx)", name)
-        onnx = TextEmbedding(name)
+    """text -> unit vector, MiniLM on ONNX through fastembed."""
+    from fastembed import TextEmbedding
 
-        def encode(text: str) -> list[float]:
-            # ponytail: one lock around ONNX; a session per thread if embeds ever queue
-            with _lock:
-                return _normalize(next(iter(onnx.embed([text]))))
-        return encode
-    try:
-        from sentence_transformers import SentenceTransformer
-    except ImportError:
-        raise ImportError(
-            "No embedder installed. pip install graphsight-memory (fastembed) "
-            "or sentence-transformers.") from None
-    logger.info("Loading embedder %s (torch)", name)
-    torch_model = SentenceTransformer(name)
-    return lambda text: [float(x) for x in torch_model.encode(text, normalize_embeddings=True)]
+    name = model if "/" in model else f"sentence-transformers/{model}"
+    logger.info("Loading embedder %s (onnx)", name)
+    onnx = TextEmbedding(name)
+
+    def encode(text: str) -> list[float]:
+        # ponytail: one lock around ONNX; a session per thread if embeds ever queue
+        with _lock:
+            return _normalize(next(iter(onnx.embed([text]))))
+    return encode

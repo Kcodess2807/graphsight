@@ -6,7 +6,6 @@ import {
   CornerDownLeft,
   History,
   MessageCircleQuestion,
-  MessageSquare,
   Plus,
   Route,
   Search,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 import { renderWithCitations } from "./CitationPill";
 import { cn, MOD_KEY } from "@/lib/utils";
-import type { ChatSessionDto } from "@/lib/api";
 import type { TraceState } from "@/types/trace";
 
 const LIME = "#C8F169";
@@ -39,10 +37,6 @@ interface CommandPanelProps {
   onCite: (id: string) => void;
   // owned by AppLayout so ⌘K can focus it from anywhere
   inputRef: RefObject<HTMLInputElement>;
-  // session history — only rendered when the host app provides it (signed-in)
-  sessions?: ChatSessionDto[];
-  activeSessionId?: string | null;
-  onSelectSession?: (id: string) => void;
   onNewChat?: () => void;
   newChatLabel?: string;
 }
@@ -57,9 +51,6 @@ export function CommandPanel({
   onQuery,
   onCite,
   inputRef,
-  sessions,
-  activeSessionId,
-  onSelectSession,
   onNewChat,
   newChatLabel = "New chat",
 }: CommandPanelProps) {
@@ -217,32 +208,6 @@ export function CommandPanel({
               ))}
             </ul>
           </section>
-        )}
-
-        {/* session history — present only for signed-in users */}
-        {sessions && onSelectSession && (
-          <Accordion title="Sessions" icon={MessageSquare} defaultOpen={sessions.length > 0}>
-            {sessions.length === 0 ? (
-              <p className="px-2 py-1.5 text-xs text-zinc-500">No saved sessions.</p>
-            ) : (
-              sessions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => onSelectSession(s.id)}
-                  aria-current={s.id === activeSessionId ? "true" : undefined}
-                  className={cn(
-                    "block w-full break-words rounded-lg px-2 py-1.5 text-left text-xs transition-colors",
-                    s.id === activeSessionId
-                      ? "bg-[#131316] font-semibold text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-[#131316]"
-                  )}
-                >
-                  {s.title || "Untitled"}
-                </button>
-              ))
-            )}
-          </Accordion>
         )}
 
         {onQuery && (
