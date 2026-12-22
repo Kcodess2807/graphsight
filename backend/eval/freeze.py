@@ -20,6 +20,7 @@ def scrub(text: str | None) -> str:
 ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument("repo")
 ap.add_argument("--prs", type=int, default=500)
+ap.add_argument("--name", help="file name in corpus/, default from the repo")
 args = ap.parse_args()
 token = gh.github_token()
 with ThreadPoolExecutor(3) as pool:
@@ -32,6 +33,6 @@ for row in snap["pulls"] + snap["issues"]:
     row["title"], row["body"] = scrub(row["title"]), scrub(row["body"])[:2000]  # all the graph reads
 for row in snap["commits"]:
     row["commit"]["message"] = scrub(row["commit"]["message"])  # not file names: ruff's contain an @
-out = Path(__file__).parent / f"corpus/{re.sub(r'[^a-z0-9]+', '_', args.repo.lower())}.json.gz"
+out = Path(__file__).parent / f"corpus/{args.name or re.sub(r'[^a-z0-9]+', '_', args.repo.lower())}.json.gz"
 out.write_bytes(gzip.compress(json.dumps(snap, separators=(",", ":")).encode(), 9, mtime=0))
 print(out.name, {k: len(v) for k, v in snap.items()}, out.stat().st_size // 1000, "KB")
