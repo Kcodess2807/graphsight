@@ -1,0 +1,14 @@
+{
+  "name": "graphsight",
+  "description": "Ask who changed it, which PR and which issue. A repo's GitHub history as agent memory.",
+  "owner": {
+    "name": "Arush Karnatak"
+  },
+  "plugins": [
+    {
+      "name": "graphsight",
+      "source": "./plugins/graphsight",
+      "description": "Ask who changed it, which PR and which issue. A repo's GitHub history as agent memory."
+    }
+  ]
+}

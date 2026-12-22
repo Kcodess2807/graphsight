@@ -226,3 +226,27 @@ def test_learn_shows_the_extractor_what_is_already_remembered(db):
     llm = FakeLLM('{"facts": []}')
     memory.learn("the dashboard moved to Datadog", llm, "m", source="msg-2")
     assert "CI dashboard | HOSTED_ON | Grafana" in llm.prompts[0]
+
+
+def test_a_concurrent_forget_cannot_drop_the_node_remember_just_created(db):
+    """remember used to create a new node and add its edge as separate writes. A forget's
+    orphan sweep could run in between, delete the node, and the edge then matched
+    nothing: remember reported a fact it never stored (2 in 300 under contention).
+    This forces the sweep into exactly that gap."""
+    import threading
+
+    memory = AgentMemory(db, embed)
+    real = db.add_memory_edge
+
+    def sweep_first(*args, **kwargs):
+        sweep = threading.Thread(target=db.drop_orphan_memory_nodes)
+        sweep.start()
+        sweep.join(0.5)  # unguarded, the sweep finishes here; guarded, it waits for this write
+        real(*args, **kwargs)
+        db.add_memory_edge = real
+        return sweep
+
+    db.add_memory_edge = sweep_first
+    memory.remember("checkout-service", "OWNED_BY", "a team nobody named before", source="t")
+
+    assert any(e["b"] == "a team nobody named before" for e in agent_edges(db))

@@ -217,6 +217,31 @@ moved beyond noise:
 - **Cost:** about 20% more prompt tokens per graph question on click, and none on pytest.
   The pytest graph was rebuilt from the same snapshot for this run.
 
+## Large repos: does retrieval still find the answer?
+
+500 merged PRs plus issues and commits, 425,000 to 533,000 tokens, so the whole snapshot no longer
+fits in a normal prompt. `run_retrieval.py --scale` writes questions from the records and checks that
+every expected name is in the retrieved text. It calls no model and costs nothing.
+
+| Question | ruff before | ruff after | ruff BM25 | home-assistant before | home-assistant after | home-assistant BM25 |
+|---|---|---|---|---|---|---|
+| author, reviewers, title | 75/75 | 75/75 | 74/75 | 75/75 | 75/75 | 75/75 |
+| who last changed a quiet file | 24/25 | 25/25 | 25/25 | 24/25 | 25/25 | 25/25 |
+| who last changed a busy file | 3/13 | 13/13 | 6/13 | 1/4 | 4/4 | 1/4 |
+| a busy person's latest PR | 0/8 | 8/8 | 0/8 | 0/10 | 10/10 | 2/10 |
+| what is newest | 0/4 | 4/4 | 0/4 | 0/4 | 4/4 | 0/4 |
+| **all** | 102/125 | 125/125 | 105/125 | 100/118 | 118/118 | 103/118 |
+
+Before, a file or person with more than 10 links was dropped as a hub even when the question named
+it. Now its newest links are kept, and "latest" or "recent" starts from the newest items.
+
+- **The fixes were made on ruff.** home-assistant was fetched afterwards and nothing was tuned on it,
+  but its questions come from the same templates.
+- **This is not answer accuracy.** The name being in the text doesn't mean a model picks it out.
+- BM25 has no notion of dates, so the "latest" questions are ones it was always going to lose.
+- click and pytest are unchanged by the fixes: 70/75 and 87/88. The model results above were
+  measured before them and have not been rerun.
+
 ## How to read these numbers
 
 - **click is a development set.** The fixes below were made against those tasks, so its
@@ -243,6 +268,16 @@ moved beyond noise:
 | `linked-ids` | Find `PR #N` and `Issue #N` by exact match, fixing that regression | 69/81 |
 
 ## Run it
+
+Free, no API key, from `backend/`:
+
+```bash
+python eval/run_retrieval.py pallets_click pytest_dev_pytest
+python eval/run_retrieval.py --scale home_assistant_core
+python eval/freeze.py owner/name      # freeze another repo
+```
+
+With a model:
 
 ```bash
 python eval/make_tasks.py pallets_click     # only if the snapshot or task list changes

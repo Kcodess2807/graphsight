@@ -170,6 +170,50 @@ retrievals.
 | `trace.to_dict() -> dict` | The framework-neutral `AgentTrace` (schema v0.2) for your own tooling. |
 | `AgentTrace`, `Span`, `Retrieval`, `RetrievedItem`, `TraceEdge` | Plain dataclasses defining the schema; importable for custom emitters. |
 
+## Without LangGraph
+
+The trace contract is framework neutral. LangGraph is one producer, not a requirement.
+If you wrote your retrieval loop yourself, construct the trace from whatever you already
+have and skip the callback entirely:
+
+```python
+from graphsight_langgraph import AgentTrace, Retrieval, RetrievedItem, save_trace
+from graphsight_langgraph._text import tokens
+
+atoks = tokens(answer)
+def overlap(text):                      # same heuristic the tracer uses
+    t = tokens(text)
+    return round(len(atoks & t) / min(len(t), len(atoks)), 3) if t and atoks else None
+
+trace = AgentTrace(query=query, framework="custom", answer=answer)
+trace.retrievals.append(Retrieval(
+    span_id="retrieve", query=query, arm="vector",
+    items=[RetrievedItem(id=c.id, label=c.title, content=c.text,
+                         score=c.score, answer_overlap=overlap(c.text))
+           for c in chunks],
+))
+print(save_trace(trace))                # -> .graphsight/<timestamp>_<slug>.json
+```
+
+`answer_overlap` is what drives the used/ignored split. Leave it `None` and every item
+renders plain, which is the honest default when there is nothing to compare against.
+
+## Episodic memory
+
+Label a run and later runs can recall it. Only runs labelled `success` are ever recalled, so a
+bad run can't teach the next one.
+
+```python
+capture(tracer, query=q, answer=a, outcome="success")   # saved to .graphsight/
+
+recall("who broke checkout?")        # past runs that asked something similar
+EpisodeRetriever().invoke(question)  # the same, traced like any other retriever
+```
+
+Matching is lexical, so a reworded question with different words won't match. Recalled episodes
+appear as nodes in the viewer. `backend/scripts/episodic_agent.py` is a working LangGraph agent
+that uses this with the graph engine, and `--no-memory` gives you the baseline.
+
 ## What gets captured
 
 | Source in the run | Captured as |

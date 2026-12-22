@@ -16,14 +16,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from graphsight_memory import config
-from graphsight_memory.db import TraceDB
+from graphsight_memory.db import GraphClosed, TraceDB
 from graphsight_memory.github import (
     attach_pr_details, fetch_commits, fetch_issues, fetch_merged_prs, prune)
 from graphsight_memory.github_graph import GitHubGraphBuilder
@@ -105,6 +105,13 @@ app = FastAPI(title="TraceRAG STUDIO API", version="0.1.0", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+
+@app.exception_handler(GraphClosed)
+async def _graph_switching(_request: Request, _exc: GraphClosed) -> JSONResponse:
+    # only during the moment a graph is swapped for a rebuilt copy of itself
+    return JSONResponse(status_code=503, headers={"Retry-After": "1"},
+                        content={"detail": "The graph is being switched. Try again in a moment."})
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,  # "*" by default; lock to the frontend in prod
@@ -144,7 +151,7 @@ async def trace(req: TraceRequest) -> dict:
     # rendered context the generation model would receive
     for node, result in zip(response.results, payload["results"]):
         result["page_content"] = format_page_content(node)
-    payload["context"] = router.build_context(response.results, response.facts)
+    payload["context"] = router.build_context(response.results, response.facts, response.dates)
     return payload
 
 
@@ -215,6 +222,8 @@ def _activate(target: Path) -> dict:
     _state["db"] = new_db
     _state["db_path"] = str(target)
     _state["router"].db = new_db
+    # Publish first, then close: queries already running on the old graph pinned it,
+    # so close() waits for them while new queries go to the new graph.
     if old is not None and old is not new_db:
         try:
             old.close()
@@ -330,14 +339,14 @@ def demo_ingest(request: Request, req: IngestRequest) -> dict:
 
     # a file of its own, so the graphs that were already here are never touched
     target = _graphs_dir() / ("demo__" + re.sub(r"[^a-z0-9_]+", "-", repo.lower().replace("/", "__")) + ".lbug")
+    # Built beside the live file: not *.lbug, so it's never listed or selectable mid-build.
+    # Reloading the repo on screen used to close it first, so every request failed for
+    # the whole build, and a failed build left the API on a closed, deleted store.
+    staging = target.with_name(target.name + ".next")
     with _DEMO_LOCK:
-        active = _state.get("db_path")
-        if active and Path(active).resolve() == target.resolve():
-            _state["db"].close()   # reloading the repo on screen: release its file first
         target.parent.mkdir(parents=True, exist_ok=True)
-        for stale in target.parent.glob(target.name + "*"):
-            stale.unlink()
-        db = TraceDB(target)
+        staging.unlink(missing_ok=True)
+        db = TraceDB(staging)
         try:
             db.init_schema()
             stats = GitHubGraphBuilder(db, _state["router"].embed_query, repo).build(
@@ -346,6 +355,14 @@ def demo_ingest(request: Request, req: IngestRequest) -> dict:
             db.build_vector_index()
         finally:
             db.close()
+        active = _state.get("db_path")
+        if active and Path(active).resolve() == target.resolve():
+            # waits for running queries; only the move and reopen below return 503s
+            _state["db"].close()
+        for stale in target.parent.glob(target.name + "*"):
+            if stale != staging:
+                stale.unlink()
+        staging.replace(target)
         _activate(target)
     return {
         "repo": repo, "source": "snapshot" if req.snapshot else "github",

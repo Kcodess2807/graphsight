@@ -306,10 +306,10 @@ function Hero() {
             <p className="text-[13px] font-medium text-zinc-500">
               already on PyPI ·{" "}
               <Link
-                to="/memory/preview"
+                to="/demo"
                 className="font-bold text-emerald-700 underline-offset-2 hover:underline"
               >
-                try the live demo →
+                try it on a real repo →
               </Link>
             </p>
           </Reveal>
@@ -406,14 +406,14 @@ capture(tracer, query=question, answer=answer,
     title: "From plain text",
     body: "Hand it a message. It extracts the facts and stores them. Experimental, from a clone.",
     file: "learn.py",
-    code: `from tracerag.memory import AgentMemory
+    code: `from graphsight_memory import Memory
 
-memory = AgentMemory(db, router.embed_query)
+memory = Memory("team.lbug")
 
 # an LLM pulls the facts out, then each one is remembered
 memory.learn(
     "Ownership of checkout-service moved to the billing team.",
-    llm, model, source="reorg-memo",
+    source="reorg-memo",
 )
 # -> checkout-service OWNED_BY billing team (replaced 1)`,
   },
@@ -902,7 +902,7 @@ export function LandingPage() {
               to="/memory/preview"
               className="rounded-lg px-3 py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
             >
-              Live demo
+              Sample trace
             </Link>
             <a
               href="https://pypi.org/project/graphsight/"
@@ -948,7 +948,7 @@ export function LandingPage() {
           </span>
           <p className="flex items-center gap-4 text-[13px] font-medium text-zinc-500">
             <Link to="/memory/preview" className="transition-colors duration-150 hover:text-[#131316]">
-              Live demo
+              Sample trace
             </Link>
             <Link to="/docs/concepts" className="transition-colors duration-150 hover:text-[#131316]">
               How it works
@@ -969,7 +969,7 @@ export function LandingPage() {
             >
               GitHub
             </a>
-            <a href="mailto:hello@graphsight.dev" className="transition-colors duration-150 hover:text-[#131316]">
+            <a href="https://github.com/Kcodess2807/graphsight/issues" target="_blank" rel="noreferrer" className="transition-colors duration-150 hover:text-[#131316]">
               Contact
             </a>
           </p>

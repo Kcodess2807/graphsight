@@ -3,28 +3,30 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config
-from .db import TraceDB
-from .github import attach_pr_details, fetch_commits, fetch_issues, fetch_merged_prs, prune
+from .db import Batch, TraceDB
+from .github import (
+    attach_pr_details, fetch_commits, fetch_issues, fetch_merged_prs, github_token, prune)
 from .github_graph import GitHubGraphBuilder
+from .ingest import ingest
 from .memory import AgentMemory, _relation
 from .relations import RELATIONS
 from .router import TraceRouter
 
-_REMEMBERED = re.compile(r" \(remembered, source: (.*)\)$")
+_SOURCED = re.compile(r" \((remembered, )?source: (.*)\)$")
 
 
 @dataclass(frozen=True)
 class Fact:
     """One relation the answer model is given, e.g. "PR #7 RESOLVES Issue #9"."""
     text: str
-    remembered: bool          # an agent wrote it; False means read from GitHub
+    remembered: bool          # an agent wrote it; False means read from GitHub or an import
     source: str | None = None
 
 
@@ -66,22 +68,35 @@ class Memory:
                     token: str | None = None, details: bool = True) -> dict:
         """Read merged PRs, issues and commits into the graph. details fetches each
         PR's files and reviews: one extra request per PR, but it is what lets a
-        question reach the person behind a file."""
-        token = token or os.getenv("GITHUB_TOKEN")
-        pulls = fetch_merged_prs(repo, prs, token)
-        attach_pr_details(repo, pulls, token, files=details, reviews=details)
-        return self.load(repo, prune(pulls, fetch_issues(repo, issues, token),
-                                     fetch_commits(repo, commits, token)))
+        question reach the person behind a file. "incomplete" in the result counts the
+        PRs whose files or reviews GitHub refused, usually its rate limit."""
+        token = token or github_token()
+        # the cheap listings first, so a rate limit during the details can't lose them
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            jobs = [pool.submit(fetch_merged_prs, repo, prs, token),
+                    pool.submit(fetch_issues, repo, issues, token),
+                    pool.submit(fetch_commits, repo, commits, token)]
+            pulls, issue_list, commit_list = (j.result() for j in jobs)
+        incomplete = attach_pr_details(repo, pulls, token, files=details, reviews=details)
+        return {**self.load(repo, prune(pulls, issue_list, commit_list)), "incomplete": incomplete}
 
     def load(self, repo: str, snapshot: dict | str | Path) -> dict:
         """Build from a saved snapshot: a dict, or a JSON file of {pulls, issues, commits}."""
         if not isinstance(snapshot, dict):
             snapshot = json.loads(Path(snapshot).read_text(encoding="utf-8"))
-        stats = GitHubGraphBuilder(self.db, self.router.embed_query, repo).build(
+        batch = Batch()
+        stats = GitHubGraphBuilder(batch, lambda text: text, repo).build(
             pulls=snapshot.get("pulls", ()), issues=snapshot.get("issues", ()),
             commits=snapshot.get("commits", ()))
+        texts = list({n[2] for n in batch.nodes.values()})
+        self.db.write_batch(batch, dict(zip(texts, self.router.embed_many(texts))))
         self.db.build_vector_index()
         return {"nodes": stats.nodes, "edges": stats.edges, "by_relation": dict(stats.by_relation)}
+
+    def ingest(self, records: Iterable[dict], *, source: str) -> dict:
+        """Add records from anywhere else: Jira, Slack, Linear, a CSV. Each is a dict with an
+        "id", and optionally type, title, text, url, date and links. See ingest.py."""
+        return ingest(self.db, self.router.embed_query, self._agent, records, source)
 
     # writing what the agent was told ----------------------------------
     def _check(self, relation: str) -> str:
@@ -123,9 +138,9 @@ class Memory:
         res = self.router.route(question, top_k=k or config.TOP_K_VECTOR)
         facts = []
         for line in res.facts:
-            m = _REMEMBERED.search(line)
-            facts.append(Fact(_REMEMBERED.sub("", line), True, m.group(1)) if m else Fact(line, False))
-        return Recall(question, facts, self.router.build_context(res.results, res.facts),
+            m = _SOURCED.search(line)
+            facts.append(Fact(line[:m.start()], bool(m.group(1)), m.group(2)) if m else Fact(line, False))
+        return Recall(question, facts, self.router.build_context(res.results, res.facts, res.dates),
                       res.results, res.trace_log)
 
     def close(self) -> None:

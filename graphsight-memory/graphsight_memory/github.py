@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 logger = logging.getLogger(__name__)
@@ -12,6 +14,19 @@ _PER_PAGE = 100          # GitHub's max page size
 _MAX_PR_FILES = 3000     # GitHub's own hard cap on a PR's file list
 _MAX_PR_REVIEWS = 200
 _DETAIL_WORKERS = 8      # concurrent per-PR detail fetches
+
+
+def github_token() -> str | None:
+    """GITHUB_TOKEN or GH_TOKEN, else the login the GitHub CLI already has."""
+    token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
+    if token:
+        return token
+    try:
+        out = subprocess.run(["gh", "auth", "token", "--hostname", "github.com"], text=True,
+                             capture_output=True, timeout=10, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() or None
 
 
 def _headers(token: str | None) -> dict[str, str]:
@@ -26,11 +41,15 @@ def _get(url: str, token: str | None, params: dict | None = None):
 
     resp = requests.get(url, headers=_headers(token), params=params, timeout=30)
     if resp.status_code != 200:
-        raise RuntimeError(f"GitHub API {resp.status_code} for {url}: {resp.text[:200]}")
+        if resp.status_code == 401:
+            raise RuntimeError("GitHub refused the token (401). Check GITHUB_TOKEN, which a .env file here can also set, or remove it and run: gh auth login")
+        hint = ("" if token or resp.status_code not in (403, 429) else
+                " Set GITHUB_TOKEN: GitHub allows 60 requests an hour without one.")
+        raise RuntimeError(f"GitHub API {resp.status_code} for {url}: {resp.text[:200]}{hint}")
     return resp.json()
 
 
-_MAX_PAGES = 5
+_MAX_PAGES = 20
 
 
 def _paged(url: str, limit: int, token: str | None, params: dict,
@@ -72,12 +91,52 @@ def fetch_commits(repo: str, limit: int, token: str | None) -> list[dict]:
     return _paged(f"{GITHUB_API}/repos/{repo}/commits", limit, token, {})
 
 
+# one GraphQL request returns files, reviews and linked issues for a batch of PRs
+_PR_FIELDS = """number
+files(first: 100) { totalCount nodes { path } }
+reviews(first: 50) { nodes { author { login } } }
+closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }"""
+_BATCH = 25
+
+
+def _batch_details(repo: str, prs: list[dict], token: str) -> list[dict]:
+    """Fill files, reviews and closes for these PRs. Returns the ones it couldn't fill."""
+    import requests
+
+    owner, name = repo.split("/", 1)
+    wanted = " ".join(f"p{pr['number']}: pullRequest(number: {int(pr['number'])}) {{ {_PR_FIELDS} }}"
+                      for pr in prs)
+    query = f"query($o: String!, $n: String!) {{ repository(owner: $o, name: $n) {{ {wanted} }} }}"
+    try:
+        resp = requests.post(f"{GITHUB_API}/graphql", headers=_headers(token), timeout=60,
+                             json={"query": query, "variables": {"o": owner, "n": name}})
+        found = ((resp.json().get("data") or {}).get("repository") or {}) if resp.status_code == 200 else {}
+    except (requests.RequestException, ValueError) as exc:
+        logger.debug("[%s] batch detail fetch failed: %s", repo, exc)
+        found = {}
+    left = []
+    for pr in prs:
+        got = found.get(f"p{pr['number']}")
+        # a PR with more files than one page holds goes to the paged endpoint
+        if not got or not got["files"] or got["files"]["totalCount"] > 100:
+            left.append(pr)
+            continue
+        pr["files"] = [{"filename": f["path"]} for f in got["files"]["nodes"]]
+        pr["reviews"] = [{"user": r["author"]} for r in got["reviews"]["nodes"]]
+        pr["closes"] = [i["number"] for i in got["closingIssuesReferences"]["nodes"]
+                        if i["repository"]["nameWithOwner"].lower() == repo.lower()]
+    return left
+
+
 def attach_pr_details(repo: str, prs: list[dict], token: str | None, *,
                       files: bool = False, reviews: bool = False,
-                      workers: int = _DETAIL_WORKERS) -> None:
-    """Fill each PR's `files` / `reviews` in place, one request per PR per kind."""
+                      workers: int = _DETAIL_WORKERS) -> int:
+    """Fill each PR's `files` / `reviews` in place. With a token, 25 PRs per request and
+    their linked issues as `closes`; otherwise one request per PR per kind.
+    Returns how many PRs came back incomplete."""
     if not (files or reviews):
-        return
+        return 0
+    todo = [pr for pr in prs if pr.get("number")]
 
     def fetch_one(pr: dict) -> None:
         base = f"{GITHUB_API}/repos/{repo}/pulls/{pr['number']}"
@@ -86,12 +145,22 @@ def attach_pr_details(repo: str, prs: list[dict], token: str | None, *,
         if reviews:
             pr["reviews"] = _paged(f"{base}/reviews", _MAX_PR_REVIEWS, token, {})
 
+    failed = 0
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for pr, fut in [(pr, pool.submit(fetch_one, pr)) for pr in prs if pr.get("number")]:
+        if token and files and reviews:
+            batches = [todo[i:i + _BATCH] for i in range(0, len(todo), _BATCH)]
+            todo = [pr for left in pool.map(lambda b: _batch_details(repo, b, token), batches)
+                    for pr in left]
+        for pr, fut in [(pr, pool.submit(fetch_one, pr)) for pr in todo]:
             try:
                 fut.result()
             except Exception as exc:  # noqa: BLE001 — one bad PR isn't fatal
-                logger.debug("[%s] detail fetch for #%s failed: %s", repo, pr["number"], exc)
+                failed += 1
+                last = exc
+    if failed:
+        logger.warning("[%s] files or reviews are missing for %d of %d PRs: %s",
+                       repo, failed, len(prs), last)
+    return failed
 
 
 def prune(prs: list[dict], issues: list[dict], commits: list[dict]) -> dict:
@@ -104,6 +173,7 @@ def prune(prs: list[dict], issues: list[dict], commits: list[dict]) -> dict:
             "user": user(pr),
             "files": [{"filename": f.get("filename")} for f in pr.get("files") or []],
             "reviews": [{"user": user(r)} for r in pr.get("reviews") or []],
+            **({"closes": pr["closes"]} if pr.get("closes") else {}),
         } for pr in prs],
         "issues": [{
             **{k: i.get(k) for k in ("number", "title", "body", "html_url", "created_at")},

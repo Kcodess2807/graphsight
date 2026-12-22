@@ -8,11 +8,11 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["Inter Variable", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono Variable", "ui-monospace", "SFMono-Regular", "monospace"],
         // memory layer — Space Grotesk display face (the category signature:
         // Supermemory uses it too) for wordmark, heroes, panel titles
-        display: ["Space Grotesk", "Inter", "ui-sans-serif", "sans-serif"],
+        display: ["Space Grotesk Variable", "Inter Variable", "ui-sans-serif", "sans-serif"],
       },
       spacing: {
         "4.5": "1.125rem",

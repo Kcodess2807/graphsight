@@ -78,18 +78,20 @@ class GitHubGraphBuilder:
         self.repo = repo
         self.repo_id = f"repo:{repo}"
         self._seen: set[str] = set()
+        self._vectors: dict[str, list[float]] = {}
 
     # nodes -------------------------------------------------------------
     def _node(self, node_id: str, label: str, node_type: str, ts: int = 0,
               text: str | None = None) -> str:
         """Upsert once per run; embeddings are the expensive part. text is what gets
         embedded when the label alone means nothing, as "PR #412" doesn't."""
-        if node_id not in self._seen:
-            self.db.upsert_node(node_id, label, node_type, self.embed(text or label), ts=ts)
+        # the second case lets a newer event move the clock on a node already written
+        if node_id not in self._seen or ts:
+            text = text or label
+            if text not in self._vectors:
+                self._vectors[text] = self.embed(text)
+            self.db.upsert_node(node_id, label, node_type, self._vectors[text], ts=ts)
             self._seen.add(node_id)
-        elif ts:
-            # already embedded this run — still let a newer event move the clock
-            self.db.upsert_node(node_id, label, node_type, self.embed(text or label), ts=ts)
         return node_id
 
     def _evidence(self, node_id: str, text: str, url: str | None) -> None:
@@ -155,9 +157,11 @@ class GitHubGraphBuilder:
             stats.count(config.RELATION_REVIEWED)
 
         # closes/fixes references — the causal link that makes tracing possible
-        for ref in set(_CLOSES_RE.findall(pr.get("body") or "")):
+        # GitHub's own links, which include the ones made by hand in the sidebar, plus the body's
+        refs = {int(r) for r in _CLOSES_RE.findall(pr.get("body") or "")} | set(pr.get("closes") or ())
+        for ref in sorted(refs):
             self.db.add_relationship(
-                pr_id, self.issue(int(ref)), relation=config.RELATION_RESOLVES, ts=ts
+                pr_id, self.issue(ref), relation=config.RELATION_RESOLVES, ts=ts
             )
             stats.count(config.RELATION_RESOLVES)
 

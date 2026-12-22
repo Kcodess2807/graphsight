@@ -1,0 +1,22 @@
+name: Bug or wrong answer
+description: Something broke, or the answer was wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a wrong answer, include the public repo, the question and the right answer.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: Commands or code, with the full error. Check traces for private data before attaching one.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versions
+      placeholder: graphsight-memory 0.1.0, Python 3.12, Windows 11
+    validations:
+      required: true

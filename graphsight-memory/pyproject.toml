@@ -26,6 +26,8 @@ dependencies = [
     # and the server stops hosting old ones (0.18 went away)
     "ladybug>=0.23.1,<0.24",
     "fastembed>=0.4",
+    # 1.10 brought the HTTP transport, and 2.x renamed FastMCP
+    "mcp>=1.10,<2",
     "pandas>=2.1",
     "requests>=2.31",
 ]
@@ -41,6 +43,11 @@ langchain = ["langchain-core>=0.3"]
 [project.urls]
 Repository = "https://github.com/Kcodess2807/graphsight"
 Documentation = "https://github.com/Kcodess2807/graphsight/tree/main/graphsight-memory"
+
+[project.scripts]
+graphsight-mcp = "graphsight_memory.mcp_server:main"
+# the same server: `uvx graphsight-memory` is how the MCP registry starts it
+graphsight-memory = "graphsight_memory.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["graphsight_memory*"]

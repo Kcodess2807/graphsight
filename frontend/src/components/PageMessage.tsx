@@ -12,7 +12,7 @@ export function PageMessage({ title, body }: { title: string; body: string }) {
       <p className="mt-3 max-w-sm text-sm leading-relaxed text-zinc-600">{body}</p>
       <p className="mt-6 flex gap-4 text-sm font-bold text-emerald-700">
         <a href="/" className="underline underline-offset-2">Go home</a>
-        <a href="/memory/preview" className="underline underline-offset-2">Open the live demo</a>
+        <a href="/memory/preview" className="underline underline-offset-2">Open the sample trace</a>
       </p>
     </main>
   );

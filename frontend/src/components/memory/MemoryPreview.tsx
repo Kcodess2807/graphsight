@@ -30,7 +30,7 @@ function buildAnswer(trace: TraceState): string {
  * micro-interaction is visible without a running backend.
  */
 export function MemoryPreview() {
-  usePageTitle("Live demo");
+  usePageTitle("Sample trace");
   const [trace, setTrace] = useState<TraceState>(EMPTY);
   const [tracing, setTracing] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);

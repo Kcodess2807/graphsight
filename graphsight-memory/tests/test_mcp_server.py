@@ -1,0 +1,94 @@
+"""The stdio MCP server: repo detection, first sync, and what the agent is told when it fails."""
+
+import asyncio
+
+import pytest
+from test_memory_api import SNAPSHOT, embed
+
+from graphsight_memory import Memory
+from graphsight_memory.mcp_server import Server, build, parse_repo
+
+
+@pytest.mark.parametrize("text, repo", [
+    ("pallets/click", "pallets/click"),
+    ("https://github.com/pallets/click.git\n", "pallets/click"),
+    ("git@github.com:socketio/socket.io.git", "socketio/socket.io"),
+    ("https://github.com/pallets/click/", "pallets/click"),
+    ("click", None),
+    ("https://gitlab.com/a/b", None),
+])
+def test_parse_repo(text, repo):
+    assert parse_repo(text) == repo
+
+
+class Fake(Memory):
+    fail = False
+    missing = 0
+    syncs = 0
+
+    def __init__(self, path):
+        super().__init__(path, embed=embed)
+
+    def sync_github(self, repo, **_kw):
+        type(self).syncs += 1
+        if self.fail:
+            raise RuntimeError("GitHub API 403")
+        return {**self.load(repo, SNAPSHOT), "incomplete": self.missing}
+
+
+def run(tmp_path, fake):
+    s = Server("acme/shop", tmp_path / "s.lbug", open_memory=fake)
+    s._load()
+    return s
+
+
+def test_tools_answer_and_a_fresh_store_is_not_resynced(tmp_path):
+    fake = type("F", (Fake,), {})
+    s = run(tmp_path, fake)
+    s.remember("src/checkout.py", "OWNED_BY", "payments team", source="standup")
+    s.mem.close()
+
+    s = run(tmp_path, fake)
+    out = s.recall("who owns src/checkout.py?")
+    assert "payments team (remembered, source: standup)" in out
+    assert fake.syncs == 1
+    s.mem.close()
+
+
+def test_failed_first_sync_is_reported_and_retried(tmp_path):
+    fake = type("F", (Fake,), {"fail": True})
+    s = run(tmp_path, fake)
+    with pytest.raises(RuntimeError, match="403"):
+        s.recall("anything")
+    assert not (tmp_path / "s.lbug.synced").exists()
+
+
+def test_partial_sync_is_flagged_and_retried(tmp_path):
+    fake = type("F", (Fake,), {"missing": 2})
+    s = run(tmp_path, fake)
+    assert "missing for 2 PRs" in s.recall("who authored PR #7?")
+    s.mem.close()
+    fake.fail = True  # a refused refresh still serves the data it has
+    s = run(tmp_path, fake)
+    assert "alice AUTHORED PR #7" in s.recall("who authored PR #7?")
+    assert fake.syncs == 2
+    s.mem.close()
+
+
+def test_http_ingest_takes_json_from_this_machine_only(tmp_path):
+    from starlette.testclient import TestClient
+    s = run(tmp_path, type("F", (Fake,), {}))
+    http = TestClient(build(s, port=4631).streamable_http_app(), base_url="http://127.0.0.1:4631")
+    body = {"source": "jira", "records": [{"id": "SHOP-77", "text": "Broke after PR #7"}]}
+    assert http.post("/ingest", json=body).json() == {"records": 1, "links": 1}
+    assert "SHOP-77 MENTIONS PR #7 (source: jira)" in s.recall("what is SHOP-77 about?")
+    assert http.post("/ingest", json={"source": "jira", "records": [{}]}).status_code == 400
+    assert http.post("/ingest", content="{}", headers={"content-type": "text/plain"}).status_code == 415
+    assert http.post("/ingest", json=body, headers={"host": "evil.example"}).status_code == 403
+    s.mem.close()
+
+
+def test_tool_list(tmp_path):
+    tools = {t.name: t for t in asyncio.run(build(Server("a/b", tmp_path / "x")).list_tools())}
+    assert set(tools) == {"recall", "remember", "retract", "add_records"}
+    assert "OWNED_BY" in tools["remember"].description

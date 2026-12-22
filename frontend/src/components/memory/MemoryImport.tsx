@@ -383,7 +383,7 @@ export function MemoryImport() {
           </code>{" "}
           in <code className="font-mono text-[11px] font-bold">graphsight-langgraph/</code> ·{" "}
           <Link to="/memory/preview" className="font-bold text-emerald-700 hover:underline">
-            see the live demo
+            see the sample trace
           </Link>
         </p>
       </div>

@@ -16,7 +16,7 @@ jobs:
     environment: pypi
     permissions:
       id-token: write # OIDC for PyPI trusted publishing
-      contents: read
+      contents: write # the GitHub release
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +28,8 @@ jobs:
           pip install -e ./graphsight-langgraph -e ./graphsight
           pip install pytest langgraph typing_extensions
           pytest graphsight-langgraph/tests graphsight/tests -q
+          pip install -e ./graphsight-memory
+          pytest graphsight-memory/tests -q
 
       - uses: actions/setup-node@v4
         with:
@@ -53,3 +55,8 @@ jobs:
         with:
           packages-dir: dist/
           skip-existing: true
+
+      - name: create the GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

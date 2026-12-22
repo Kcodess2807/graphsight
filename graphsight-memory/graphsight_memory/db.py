@@ -8,7 +8,7 @@ import queue
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Sequence
+from typing import Any, Collection, Iterator, Sequence
 
 if os.name == "nt":
     # ponytail: ladybug's Windows wheels link to OpenSSL 3 but don't ship it, so
@@ -47,6 +47,98 @@ def _added_columns() -> dict[str, list[tuple[str, str, str]]]:
     }
 
 
+class _ReadWriteLock:
+    """Many readers, or one writer. LadybugDB 0.18 crashed the process when a write
+    on one connection ran beside a read on another: a node's vector changing during
+    a vector search, or the index rebuilt while a read was still materializing.
+    ponytail: one lock for the whole store; finer locking if write throughput matters."""
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._readers = 0
+        self._writer: int | None = None   # thread id, so a rebuild's own writes don't deadlock
+        self._depth = 0
+        self._waiting = 0                 # a waiting writer blocks new reads, so it can't starve
+
+    @contextmanager
+    def read(self) -> Iterator[None]:
+        if self._writer == threading.get_ident():
+            yield  # a writer reading its own writes; waiting here would deadlock on itself
+            return
+        with self._cond:
+            while self._writer is not None or self._waiting:
+                self._cond.wait()
+            self._readers += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._readers -= 1
+                if not self._readers:
+                    self._cond.notify_all()
+
+    @contextmanager
+    def write(self) -> Iterator[None]:
+        me = threading.get_ident()
+        with self._cond:
+            if self._writer != me:
+                self._waiting += 1
+                while self._writer is not None or self._readers:
+                    self._cond.wait()
+                self._waiting -= 1
+                self._writer = me
+            self._depth += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._depth -= 1
+                if not self._depth:
+                    self._writer = None
+                    self._cond.notify_all()
+
+
+class GraphClosed(RuntimeError):
+    """The store is closing or closed. Whoever replaced it has already published its
+    successor, so a caller holding this handle should read the active store again."""
+
+
+def _close(result) -> None:
+    # a multi-statement query returns one result per statement
+    for r in result if isinstance(result, list) else [result]:
+        r.close()
+
+
+_BATCH_ROWS = 500
+
+
+class Batch:
+    """Stands in for TraceDB while a graph is built, then goes to write_batch. It takes the text
+    to embed where TraceDB takes the vector, so the model can run once over all of them."""
+
+    def __init__(self) -> None:
+        self.nodes: dict[str, list] = {}
+        self.edges: dict[tuple[str, str], tuple] = {}
+        self.docs: dict[str, tuple] = {}
+        self.mentions: dict[tuple[str, str], None] = {}
+
+    def upsert_node(self, node_id: str, label: str, node_type: str, text: str, ts: int = 0) -> None:
+        row = self.nodes.setdefault(node_id, [label, node_type, text, int(ts)])
+        row[3] = max(row[3], int(ts))
+
+    def add_relationship(self, from_id: str, to_id: str, relation: str, ts: int = 0) -> None:
+        conf = float(config.RELATION_WEIGHTS.get(relation, config.DEFAULT_RELATION_WEIGHT))
+        old = self.edges.get((from_id, to_id), (0.0, relation, 0))
+        best = (conf, relation) if conf > old[0] else old[:2]
+        self.edges[from_id, to_id] = (*best, max(int(ts), old[2]))
+
+    def upsert_document(self, doc_id: str, content: str | None = None, path: str | None = None) -> None:
+        self.docs[doc_id] = (path or doc_id, content or "")
+
+    def add_mention(self, doc_id: str, entity_id: str) -> None:
+        self.mentions[doc_id, entity_id] = None
+
+
 class TraceDB:
     """Wrapper over LadybugDB with a read-connection pool.
 
@@ -65,9 +157,13 @@ class TraceDB:
         self.db_path = str(db_path)
         self._db = lb.Database(self.db_path)
         self._closed = False
+        # units of work (a whole query, a whole remember) holding this store; see pinned()
+        self._users = 0
+        self._closing = False
+        self._idle = threading.Condition()
 
         # dedicated write/DDL connection (single-writer); guarded by a lock
-        self._write_lock = threading.Lock()
+        self._lock = _ReadWriteLock()
         self._write_conn = self._new_connection()
 
         # bounded pool of read connections; reads parallelize across them
@@ -113,22 +209,71 @@ class TraceDB:
     def _lease(self) -> Iterator[Any]:
         """Borrow a read connection from the pool, returning it on exit."""
         if self._closed:
-            raise RuntimeError("TraceDB is closed")
-        conn = self._pool.get(timeout=config.DB_POOL_TIMEOUT)
+            raise GraphClosed("TraceDB is closed")
+        with self._lock.read():
+            conn = self._pool.get(timeout=config.DB_POOL_TIMEOUT)
+            try:
+                yield conn
+            finally:
+                self._pool.put(conn)
+
+    @contextmanager
+    def pinned(self) -> Iterator["TraceDB"]:
+        """Hold the store for a whole unit of work, such as one query. close() waits
+        for it, so the store isn't closed between its statements. Raises GraphClosed
+        once a close has begun."""
+        with self._idle:
+            if self._closing:
+                raise GraphClosed(f"{self.db_path} is closing")
+            self._users += 1
         try:
-            yield conn
+            yield self
         finally:
-            self._pool.put(conn)
+            with self._idle:
+                self._users -= 1
+                if not self._users:
+                    self._idle.notify_all()
 
-    def execute(self, query: str, params: dict[str, Any] | None = None):
-        """Write/DDL path: runs on the single write connection under a lock.
+    @contextmanager
+    def writing(self) -> Iterator["TraceDB"]:
+        """Several statements as one write: no read or other write runs between them,
+        and reads inside see the writes made so far."""
+        with self.pinned(), self._lock.write():
+            yield self
 
-        Reads should use ``_fetch`` so they fan out across the pool; this is kept
-        for schema, upserts and index builds (and any caller that ignores the
-        result). The returned result must be consumed before the next write.
+    @contextmanager
+    def transaction(self) -> Iterator["TraceDB"]:
+        """writing(), committed once at the end: a bulk load skips a disk sync per row."""
+        with self.writing():
+            self.execute("BEGIN TRANSACTION")
+            try:
+                yield self
+            except BaseException:
+                try:
+                    self.execute("ROLLBACK")
+                except RuntimeError:
+                    pass  # a failed statement already ended it; the first error is the one to raise
+                raise
+            self.execute("COMMIT")
+
+    def execute(self, query: str, params: dict[str, Any] | None = None) -> None:
+        """Write/DDL path: the single write connection, with no read running.
+
+        The result is closed before the lock is released, since a live result
+        belongs to the shared write connection. Use write_rows when a write must
+        return something.
         """
-        with self._write_lock:
-            return self._write_conn.execute(query, params or {})
+        with self._lock.write():
+            _close(self._write_conn.execute(query, params or {}))
+
+    def write_rows(self, query: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+        """execute, but the rows are read while the lock is still held."""
+        with self._lock.write():
+            result = self._write_conn.execute(query, params or {})
+            try:
+                return self._records(result)
+            finally:
+                _close(result)
 
     def _fetch(
         self, query: str, params: dict[str, Any] | None = None
@@ -140,7 +285,11 @@ class TraceDB:
         goes back to the pool.
         """
         with self._lease() as conn:
-            return self._records(conn.execute(query, params or {}))
+            result = conn.execute(query, params or {})
+            try:
+                return self._records(result)
+            finally:
+                _close(result)
 
     def init_schema(self) -> None:
         # ts = unix seconds of the underlying event (merge/creation), 0 when unknown
@@ -224,7 +373,12 @@ class TraceDB:
         )
 
     def build_vector_index(self) -> None:
-        """(Re)build the HNSW index over current embeddings; call after ingestion."""
+        """(Re)build the HNSW index over current embeddings; call after ingestion.
+        Holds the write lock throughout, so no read sees the index half built."""
+        with self._lock.write():
+            self._rebuild_vector_index()
+
+    def _rebuild_vector_index(self) -> None:
         self._load_vector_extension()
         try:
             self.execute(
@@ -294,20 +448,60 @@ class TraceDB:
              "relation": relation, "ts": int(ts)},
         )
 
+    def write_batch(self, batch: "Batch", vectors: dict[str, list[float]]) -> None:
+        """A whole Batch in one transaction, by the same rules as the one-row methods."""
+        node, rel, doc = config.NODE_TABLE, config.REL_TABLE, config.DOC_TABLE
+        nodes = [{"id": i, "label": n[0], "type": n[1], "ts": n[3], "vec": vectors[n[2]]}
+                 for i, n in batch.nodes.items()]
+        edges = [{"a": a, "b": b, "conf": c, "rel": r, "ts": ts}
+                 for (a, b), (c, r, ts) in batch.edges.items()]
+        docs = [{"id": i, "path": p, "content": c} for i, (p, c) in batch.docs.items()]
+        mentions = [{"d": d, "e": e} for d, e in batch.mentions]
+        ts = "CAST(x.ts AS INT64)"
+        steps = (
+            (nodes, f"MERGE (e:{node} {{id: x.id}}) ON CREATE SET e.label = x.label, e.type = x.type, "
+                    f"e.ts = {ts}, e.embedding = CAST(x.vec AS FLOAT[{config.EMBED_DIM}]) "
+                    f"ON MATCH SET e.ts = CASE WHEN {ts} > e.ts THEN {ts} ELSE e.ts END"),
+            (edges, f"MATCH (a:{node} {{id: x.a}}), (b:{node} {{id: x.b}}) "
+                    f"MERGE (a)-[r:{rel} {{origin: 'api'}}]->(b) "
+                    f"ON CREATE SET r.confidence = x.conf, r.relation = x.rel, r.ts = {ts} "
+                    f"ON MATCH SET r.relation = CASE WHEN x.conf > r.confidence THEN x.rel ELSE r.relation END, "
+                    f"r.ts = CASE WHEN {ts} > r.ts THEN {ts} ELSE r.ts END, "
+                    f"r.confidence = CASE WHEN x.conf > r.confidence THEN x.conf ELSE r.confidence END"),
+            (docs, f"MERGE (d:{doc} {{id: x.id}}) ON CREATE SET d.path = x.path, d.content = x.content "
+                   f"ON MATCH SET d.path = x.path, d.content = x.content"),
+            (mentions, f"MATCH (d:{doc} {{id: x.d}}), (e:{node} {{id: x.e}}) "
+                       f"MERGE (d)-[:{config.MENTIONS_TABLE}]->(e)"),
+        )
+        with self.transaction():
+            for rows, query in steps:
+                for i in range(0, len(rows), _BATCH_ROWS):
+                    self.execute(f"UNWIND $rows AS x {query}", {"rows": rows[i:i + _BATCH_ROWS]})
+
     # --- agent-written memory: only ever touches origin='agent' edges ---------
 
     def add_memory_edge(
-        self, from_id: str, to_id: str, relation: str, confidence: float, source: str, ts: int
+        self, from_id: str, to_id: str, relation: str, confidence: float, source: str, ts: int,
+        origin: str = "agent",
     ) -> None:
         self.execute(
             f"MATCH (a:{config.NODE_TABLE} {{id: $from_id}}), "
             f"(b:{config.NODE_TABLE} {{id: $to_id}}) "
-            f"MERGE (a)-[r:{config.REL_TABLE} {{origin: 'agent', relation: $relation, ended: 0}}]->(b) "
+            f"MERGE (a)-[r:{config.REL_TABLE} {{origin: $origin, relation: $relation, ended: 0}}]->(b) "
             f"ON CREATE SET r.confidence = $confidence, r.source = $source, r.ts = {_TS} "
             f"ON MATCH SET r.source = $source, r.ts = {_TS}",
             {"from_id": from_id, "to_id": to_id, "relation": relation,
-             "confidence": float(confidence), "source": source, "ts": int(ts)},
+             "confidence": float(confidence), "source": source, "ts": int(ts), "origin": origin},
         )
+
+    def drop_imported_edges(self, node_id: str, source: str) -> None:
+        """A record's links from an earlier import, so a changed assignee doesn't leave two."""
+        for left, right in (("-", "->"), ("<-", "-")):  # the store can't delete undirected
+            self.execute(
+                f"MATCH (a:{config.NODE_TABLE} {{id: $id}}){left}[r:{config.REL_TABLE}]{right}"
+                f"(:{config.NODE_TABLE}) WHERE r.origin = 'import' AND r.source = $source DELETE r;",
+                {"id": node_id, "source": source},
+            )
 
     def end_memory_edges(self, from_id: str, relation: str, keep_to_id: str, ts: int) -> int:
         """Mark this subject's other live agent facts of this relation as replaced."""
@@ -317,9 +511,10 @@ class TraceDB:
             f"AND r.ended = 0 AND b.id <> $keep "
         )
         params = {"from_id": from_id, "relation": relation, "keep": keep_to_id}
-        n = self._records(self.execute(match + "RETURN count(r) AS n;", params))[0]["n"]
-        if n:
-            self.execute(match + f"SET r.ended = {_TS};", {**params, "ts": int(ts)})
+        with self._lock.write():  # the count must describe what the SET changes
+            n = self.write_rows(match + "RETURN count(r) AS n;", params)[0]["n"]
+            if n:
+                self.execute(match + f"SET r.ended = {_TS};", {**params, "ts": int(ts)})
         return int(n)
 
     def live_memory_facts(self, limit: int) -> list[dict[str, Any]]:
@@ -340,9 +535,10 @@ class TraceDB:
             f"WHERE r.origin = 'agent' AND r.relation = $relation "
         )
         params = {"from_id": from_id, "relation": relation, "to_id": to_id}
-        n = self._records(self.execute(match + "RETURN count(r) AS n;", params))[0]["n"]
-        if n:
-            self.execute(match + "DELETE r;", params)
+        with self._lock.write():
+            n = self.write_rows(match + "RETURN count(r) AS n;", params)[0]["n"]
+            if n:
+                self.execute(match + "DELETE r;", params)
         return int(n)
 
     def drop_orphan_memory_nodes(self) -> int:
@@ -352,9 +548,10 @@ class TraceDB:
             f"MATCH (e:{config.NODE_TABLE}) WHERE e.id STARTS WITH 'mem:' "
             f"AND NOT EXISTS {{ MATCH (e)-[:{config.REL_TABLE}]-() }} "
         )
-        n = self._records(self.execute(match + "RETURN count(e) AS n;"))[0]["n"]
-        if n:
-            self.execute(match + "DETACH DELETE e;")
+        with self._lock.write():
+            n = self.write_rows(match + "RETURN count(e) AS n;")[0]["n"]
+            if n:
+                self.execute(match + "DETACH DELETE e;")
         return int(n)
 
     def upsert_document(
@@ -382,6 +579,34 @@ class TraceDB:
             f"MATCH (e:{config.NODE_TABLE}) WHERE lower(e.label) = lower($label) "
             f"RETURN e.id AS id, e.label AS label, e.type AS type;",
             {"label": label},
+        )
+
+    def find_named(self, tokens: list[str], limit: int = 5) -> list[dict[str, Any]]:
+        """Nodes whose whole label is one of these words, or files with that file name.
+        Repos are left out: a repo's name in a question says nothing about which part."""
+        words = [t.lower() for t in tokens]
+        if not words:
+            return []
+        exact = self._fetch(
+            f"MATCH (e:{config.NODE_TABLE}) WHERE lower(e.label) IN $words AND e.type <> 'Repo' "
+            f"RETURN e.id AS id, e.label AS label, e.type AS type, e.ts AS ts LIMIT {int(limit)};",
+            {"words": words},
+        )
+        known = {r["label"].lower() for r in exact}
+        for name in (w for w in words if "." in w and w not in known):
+            exact += self._fetch(
+                f"MATCH (e:{config.NODE_TABLE}) WHERE e.type = 'File' AND lower(e.label) ENDS WITH $name "
+                f"RETURN e.id AS id, e.label AS label, e.type AS type, e.ts AS ts LIMIT {int(limit)};",
+                {"name": "/" + name},
+            )
+        return exact[:limit]
+
+    def newest(self, node_type: str, k: int) -> list[dict[str, Any]]:
+        return self._fetch(
+            f"MATCH (e:{config.NODE_TABLE}) WHERE e.type = $type AND e.ts > 0 "
+            f"RETURN e.id AS id, e.label AS label, e.type AS type, e.ts AS ts "
+            f"ORDER BY e.ts DESC LIMIT {int(k)};",
+            {"type": node_type},
         )
 
     def node_exists(self, node_id: str) -> bool:
@@ -438,9 +663,11 @@ class TraceDB:
         return int(rows[0]["d"]) if rows else 0
 
     def expand_frontier(
-        self, node_ids: list[str], k: int, max_degree: int
+        self, node_ids: list[str], k: int, max_degree: int, named: Collection[str] = ()
     ) -> dict[str, list[dict[str, Any]]]:
-        """Batched 1-hop expansion of a whole frontier in one query (avoids N+1)."""
+        """Batched 1-hop expansion of a whole frontier in one query (avoids N+1).
+        A node in named was asked about by name, so its busy relations keep their newest
+        max_degree links instead of being dropped."""
         if not node_ids:
             return {}
         # both directions, each tagged, so "PR BLOCKED_BY Issue" can't be read backwards
@@ -477,15 +704,16 @@ class TraceDB:
             by_relation: dict[str, list[dict[str, Any]]] = {}
             for n in nbrs:
                 by_relation.setdefault(n["relation"], []).append(n)
-            kept = [
-                n
-                for group in by_relation.values()
-                if len({x["id"] for x in group}) <= max_degree
-                for n in group
-            ]
+            kept = []
+            for group in by_relation.values():
+                if len({x["id"] for x in group}) > max_degree:
+                    if from_id not in named:
+                        continue
+                    group = sorted(group, key=lambda n: -n["ts"])[:max_degree]
+                kept += group
             if not kept:
                 continue  # every relation fans out too wide: a true hub
-            kept.sort(key=lambda n: (-n["confidence"], n["id"]))
+            kept.sort(key=lambda n: (-n["confidence"], -n["ts"], n["id"]))
             # agent facts weigh less, so on a busy node the top k would always cut them
             extra = [n for n in kept[k:] if n["origin"] == "agent"][:k]
             out[from_id] = kept[:k] + extra
@@ -514,7 +742,10 @@ class TraceDB:
         """Requested nodes plus their 1-hop neighbors and the edges among that set."""
         if not node_ids:
             return {"nodes": [], "edges": []}
+        with self.pinned():  # two reads that must come from one open store
+            return self._subgraph(node_ids)
 
+    def _subgraph(self, node_ids: list[str]) -> dict:
         # optional match so isolated requested nodes still appear
         rows = self._fetch(
             f"MATCH (a:{config.NODE_TABLE}) WHERE a.id IN $ids "
@@ -583,22 +814,28 @@ class TraceDB:
     def _records(result) -> list[dict[str, Any]]:
         return result.get_as_df().to_dict(orient="records")
 
-    def close(self) -> None:
-        """Drain the read pool and close every connection (idempotent).
+    def close(self, timeout: float = 30.0) -> None:
+        """Close every connection once no unit of work holds the store (idempotent).
 
-        Safe across the hot-swap path: ``/api/graphs/switch`` builds a new
-        TraceDB and closes the old one, so each pool is owned by exactly one
-        TraceDB and never outlives it.
+        New pins are refused from the start. ``/api/graphs/switch`` publishes the new
+        store before closing the old one, so new queries go there while queries
+        already running here finish. Closing used to happen immediately, which
+        interrupted running queries mid-statement.
         """
-        if self._closed:
-            return
-        self._closed = True
-        handles = list(self._read_conns) + [self._write_conn, self._db]
-        for handle in handles:
-            try:
-                handle.close()
-            except Exception:  # noqa: BLE001
-                pass
+        with self._idle:
+            if self._closing:
+                return
+            self._closing = True
+            if not self._idle.wait_for(lambda: self._users == 0, timeout):
+                logger.warning("Closing %s with %d units of work still running",
+                               self.db_path, self._users)
+        with self._lock.write():  # and no unpinned statement is mid-flight
+            self._closed = True
+            for handle in list(self._read_conns) + [self._write_conn, self._db]:
+                try:
+                    handle.close()
+                except Exception:  # noqa: BLE001
+                    pass
         logger.info("Closed LadybugDB at %s", self.db_path)
 
     def __enter__(self) -> "TraceDB":

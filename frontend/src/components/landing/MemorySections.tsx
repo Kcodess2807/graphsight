@@ -15,7 +15,7 @@ type Row = {
 
 const GITHUB_ROW: Row = { fact: "PR #4821 TOUCHES checkout-service", source: "GitHub", agent: false };
 
-// signatures match backend/tracerag/memory.py
+// signatures match graphsight_memory/api.py
 const STEPS: { name: string; told: string; call: string; rows: Row[]; answer: string; why: string }[] = [
   {
     name: "Remember",
