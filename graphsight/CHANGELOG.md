@@ -1,6 +1,6 @@
 # graphsight changelog
 
-## 0.3.4 — unreleased
+## 0.3.4 — 2026-12-23
 
 - Fonts ship in the package. Earlier versions loaded them from Google Fonts, so opening
   the viewer made an outside request.
