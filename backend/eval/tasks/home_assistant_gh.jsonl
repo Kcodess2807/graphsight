@@ -1,4 +1,4 @@
-{"repo": "home-assistant/core", "asof": "2026-12-22T20:52:10+01:00", "sha": "309427cac005fdc31d489d164a5e8dabadc5c523", "since": "2026-12-16"}
+{"repo": "home-assistant/core", "asof": "2026-12-22T19:52:11Z", "sha": "309427cac005fdc31d489d164a5e8dabadc5c523", "since": "2026-12-16"}
 {"id": "author-0", "category": "author", "question": "Who wrote PR #199001?", "gold": ["gjohansson-ST"]}
 {"id": "author-1", "category": "author", "question": "Who wrote PR #187123?", "gold": ["Petro31"]}
 {"id": "author-2", "category": "author", "question": "Who wrote PR #198947?", "gold": ["epenet"]}

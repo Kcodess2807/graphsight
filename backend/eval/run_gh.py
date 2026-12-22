@@ -172,7 +172,7 @@ def make_tasks(clone: Path) -> dict:
                          and len({author(n) for n in ns}) >= 2)):
         add("everyone on a file", f"Which people wrote the last {len(by_file[f])} merged PRs that changed {f}?",
             *sorted({author(n) for n in by_file[f]}))
-    meta = {"repo": REPO, "asof": commits[0][1], "sha": commits[0][0], "since": week}
+    meta = {"repo": REPO, "asof": pulls[commits[0][2]]["merged_at"], "sha": commits[0][0], "since": week}
     TASKS.write_text("\n".join(json.dumps(x) for x in [meta, *tasks]) + "\n", encoding="utf-8")
     missing = [n for _, _, n, _ in commits if n not in pulls]
     print(f"{len(tasks)} questions, as of {meta['asof']}. Of the newest {len(commits)} merges, "
