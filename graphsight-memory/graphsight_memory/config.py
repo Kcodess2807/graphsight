@@ -119,6 +119,9 @@ GRAPH_NEIGHBOR_K = 5
 GRAPH_MAX_HOPS = 3
 GRAPH_MAX_FACTS = 60  # relations handed to the answer model
 MAX_DEGREE = 10  # skip hub nodes above this degree
+# Record text is most of an answer's tokens, and the relations usually hold the answer.
+SEED_TEXT_CHARS = 1200    # records the question is about
+LINKED_TEXT_CHARS = 160   # records reached from them: the title and a line
 
 
 GLINER_MODEL = os.getenv("TRACERAG_GLINER_MODEL", "urchade/gliner_medium-v2.1")

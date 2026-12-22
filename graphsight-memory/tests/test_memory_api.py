@@ -105,3 +105,15 @@ def test_learn_keeps_only_known_relations(mem):
                     return type("R", (), {"choices": [type("C", (), {"message": msg})()]})()
     stored = mem.learn("payments owns checkout; alice likes tea", source="chat", llm=LLM, model="m")
     assert [s["relation"] for s in stored] == ["OWNED_BY"]
+
+
+def test_only_the_record_asked_about_brings_its_text(tmp_path):
+    body = "<!-- DO NOT DELETE ANY TEXT -->\nWhy it changed. " + "detail " * 400
+    pulls = [{**p, "body": body, "files": [{"filename": "src/checkout.py"}]} for p in SNAPSHOT["pulls"]]
+    with Memory(tmp_path / "long.lbug", embed=embed) as m:
+        m.load("acme/shop", {**SNAPSHOT, "pulls": pulls})
+        text = str(m.recall("what is PR #7 about?"))
+    asked, linked = (text.split(f"[PR #{n}]")[1].split("\n\n")[0] for n in (7, 8))
+    assert "DO NOT DELETE" not in text
+    assert "Why it changed." in asked and len(asked) > 1000
+    assert "Docs for refunds" in linked and len(linked) < 250
