@@ -1,7 +1,7 @@
 {
   "name": "graphsight",
   "description": "Ask who changed it, which PR and which issue. A repo's GitHub history as agent memory.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "repository": "https://github.com/Kcodess2807/graphsight",
   "mcpServers": {
@@ -10,6 +10,8 @@
       "args": [
         "--python",
         "3.12",
+        "--from",
+        "graphsight-memory>=0.1.1",
         "graphsight-memory"
       ]
     }
