@@ -141,9 +141,8 @@ export function HowItWorks() {
               compression ratio, but visible waste you can cut on your own data.
             </p>
             <p className="mt-4 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3 text-[12px] leading-relaxed text-zinc-500">
-              We publish what we measure. Our benchmark showed no token reduction on the corpus
-              we tested, so we do not claim one. What Graphsight gives you is the measurement
-              itself, per run.
+              This trace is an example. Run the viewer on your own agent to see how much of
+              your context the answers use.
             </p>
           </div>
           <div className="min-w-0">
