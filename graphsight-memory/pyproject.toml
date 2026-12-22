@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "graphsight-memory"
-version = "0.1.1"
+version = "0.1.2"
 description = "Project memory for coding agents: GitHub history as a typed graph, plus the facts an agent was told, each with its source."
 readme = "README.md"
 # LadybugDB's vector index fails to build on 3.11

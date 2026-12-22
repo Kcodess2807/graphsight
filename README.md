@@ -47,8 +47,9 @@ Then ask your agent something like *"who changed `src/checkout.py` lately, and w
 Or *"what changed recently?"*
 
 Without `owner/name`, it uses the GitHub `origin` of the folder it starts in. The first run
-downloads a 90 MB embedding model and reads the repo's recent PRs and issues. That takes a minute or
-so on a small repo and several on a busy one. A question asked before then may be told to try again.
+downloads a 90 MB embedding model and reads the newest 20 PRs and issues, so the first answer comes
+within a minute or so. The rest load in the background, which can take several minutes on a busy repo,
+and answers say so until it's done.
 
 **Log in to GitHub if you can.** If you use the [GitHub CLI](https://cli.github.com) (`gh auth login`),
 that login is picked up on its own, or set `GITHUB_TOKEN`. It reads your last 200 PRs and issues,

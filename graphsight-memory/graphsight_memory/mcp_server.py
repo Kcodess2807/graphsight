@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 HOME = Path(os.getenv("GRAPHSIGHT_HOME", Path.home() / ".graphsight"))
 RESYNC_AFTER = 24 * 3600
+FIRST = 20  # PRs and issues read before the first answer; the rest follow in the background
 WAIT = 40  # s a tool call waits for the first sync; clients give up at around 60
 
 
@@ -56,28 +57,45 @@ class Server:
         try:
             self.db.parent.mkdir(parents=True, exist_ok=True)
             mem = self._open(self.db)
-            if not stamp.exists() or time.time() - stamp.stat().st_mtime > RESYNC_AFTER:
-                try:
-                    # two requests per PR, and GitHub allows 60 an hour without a login
-                    token = github_token()
-                    n = self.limit if token else 20
-                    missing = mem.sync_github(self.repo, prs=n, issues=n, token=token)["incomplete"]
-                    stamp.touch()
-                    if missing:
-                        os.utime(stamp, (0, 0))  # try again on the next start
-                        self.note = (f"\n\nNOTE: files or reviews are missing for {missing} PRs, so who "
-                                     "touched or reviewed what is incomplete. GitHub's rate limit is the "
-                                     "usual cause; `gh auth login` or GITHUB_TOKEN fixes it.")
-                except Exception as exc:  # noqa: BLE001
-                    if not stamp.exists():
-                        raise
-                    logger.warning("Could not refresh %s, using the last sync: %s", self.repo, exc)
-            self.mem = mem
+            known = stamp.exists()
+            if known:
+                self._serve(mem)  # last sync's data now, today's when it arrives
+                if time.time() - stamp.stat().st_mtime <= RESYNC_AFTER:
+                    return
+            try:
+                # two requests per PR, and GitHub allows 60 an hour without a login
+                token = github_token()
+                n = self.limit if token else FIRST
+                if not known and n > FIRST:
+                    mem.sync_github(self.repo, prs=FIRST, issues=FIRST, token=token)
+                    self.note = (f"\n\nNOTE: only the newest {FIRST} PRs and issues are loaded so far. The rest "
+                                 "are still loading, so if something is missing, ask again in a minute.")
+                    self._serve(mem)
+                missing = mem.sync_github(self.repo, prs=n, issues=n, token=token)["incomplete"]
+                stamp.touch()
+                self.note = ""
+                if missing:
+                    os.utime(stamp, (0, 0))  # try again on the next start
+                    self.note = (f"\n\nNOTE: files or reviews are missing for {missing} PRs, so who "
+                                 "touched or reviewed what is incomplete. GitHub's rate limit is the "
+                                 "usual cause; `gh auth login` or GITHUB_TOKEN fixes it.")
+            except Exception as exc:  # noqa: BLE001
+                if self.mem is None:
+                    raise
+                logger.warning("Could not refresh %s: %s", self.repo, exc)
+                if not known:
+                    self.note = (f"\n\nNOTE: only the newest {FIRST} PRs and issues are loaded. Reading the "
+                                 f"rest failed: {exc}")
+            self._serve(mem)
         except Exception as exc:  # noqa: BLE001 - the agent should be told, not disconnected
             logger.exception("Could not load %s", self.repo)
             self.problem = f"Could not load {self.repo}: {exc}"
         finally:
             self._ready.set()
+
+    def _serve(self, mem: Memory) -> None:
+        self.mem = mem
+        self._ready.set()
 
     def memory(self) -> Memory:
         if not self._ready.wait(WAIT):
