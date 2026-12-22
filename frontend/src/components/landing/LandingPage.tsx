@@ -21,17 +21,17 @@ import { LogoMark } from "@/components/Wordmark";
 import { cn } from "@/lib/utils";
 import { FALLBACK_EMAIL, joinWaitlist, type WaitlistError } from "@/lib/waitlist";
 import { BTN_PRIMARY, CARD, EMERALD, LIME, Reveal, SectionHead } from "./_shared";
+import { Cost } from "./Cost";
 import { HowItWorks } from "./HowItWorks";
 import { MemoryKinds, MemoryLedger, Results } from "./MemorySections";
 import { TraceXray } from "./TraceXray";
 
 // one-line rebrand if the product name changes
 const BRAND = "Graphsight";
+const INSTALL = "uv tool install --python 3.12 graphsight-memory";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// "Get started" means the install command, not the MCP notify form — that one is
-// for a thing that doesn't exist yet.
 function scrollToInstall() {
   // no explicit behavior: the reduced-motion-aware CSS decides
   document.getElementById("install")?.scrollIntoView({ block: "center" });
@@ -148,7 +148,7 @@ function WaitlistForm({ inputId, center }: { inputId: string; center?: boolean }
         )}
       </div>
       <p className={cn("mt-2 text-xs text-zinc-500", center && "text-center")}>
-        One email when one-command MCP setup ships · Nothing else · Unsubscribe anytime
+        Only about team plans · Unsubscribe anytime
       </p>
     </div>
   );
@@ -269,61 +269,42 @@ function Hero() {
           <Reveal>
             <span className="inline-flex items-center gap-2 rounded-full border border-[#131316] bg-white py-1 pl-1.5 pr-3.5 text-[13px] font-medium text-zinc-700 shadow-[2px_3px_0_0_#131316]">
               <span
-                className="rounded-full px-2 py-0.5 text-[11px] font-bold text-[#131316]"
+                className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-[#131316]"
                 style={{ backgroundColor: LIME }}
               >
-                NEW
+                FOR TEAMS
               </span>
-              Experimental: agents can write, update and retract facts
+              Works in Claude Code, Cursor and any MCP client
             </span>
           </Reveal>
 
           <Reveal delay={0.06}>
             <h1 className="mt-7 font-display text-[clamp(2.5rem,6vw,4.25rem)] font-bold leading-[1.06] tracking-[-0.02em] text-[#131316]">
-              <span
-                className="inline-block -rotate-1 rounded-xl px-3"
-                style={{ backgroundColor: LIME }}
-              >
-                Project memory
-              </span>{" "}
-              for coding agents
+              Your AI agents are{" "}
+              <span className="inline-block -rotate-1 rounded-xl px-3" style={{ backgroundColor: LIME }}>
+                burning tokens
+              </span>
             </h1>
           </Reveal>
 
           <Reveal delay={0.12}>
             <p className="mx-auto mt-6 max-w-xl text-[16px] leading-[1.65] text-zinc-600">
-              {BRAND} turns a repo&rsquo;s GitHub history into a typed graph, then lets
-              your agent add the team facts GitHub doesn&rsquo;t hold. Every fact records
-              where it came from, and every answer shows which ones it used. Runs locally.
+              Each session starts with no memory of your project, so it goes looking again and you
+              pay again. {BRAND} is the memory layer: your PRs, reviews, issues, tickets and team
+              decisions in one graph your agent can ask.
             </p>
           </Reveal>
 
-          {/* what works today leads; the waitlist is for what doesn't exist yet */}
-          <Reveal delay={0.18} className="mx-auto mt-9 flex max-w-md flex-col items-center gap-2.5">
+          <Reveal delay={0.18} className="mx-auto mt-9 flex max-w-lg flex-col items-center gap-3">
             <div id="install" className="w-full scroll-mt-28">
-              <CopyCommand command="pip install graphsight graphsight-langgraph" />
+              <CopyCommand command={INSTALL} />
             </div>
             <p className="text-[13px] font-medium text-zinc-500">
-              already on PyPI ·{" "}
-              <Link
-                to="/demo"
-                className="font-bold text-emerald-700 underline-offset-2 hover:underline"
-              >
-                try it on a real repo →
+              Free and open source · runs on your own machines ·{" "}
+              <Link to="/demo" className="font-bold text-emerald-700 underline-offset-2 hover:underline">
+                try it on a real repo
               </Link>
             </p>
-          </Reveal>
-
-          <Reveal delay={0.24} className="mt-10 flex justify-center">
-            <div id="waitlist" className="w-full max-w-md scroll-mt-28">
-              <p className="mb-3 text-[14px] font-medium text-zinc-600">
-                Want it inside Cursor or Claude Code?{" "}
-                <span className="font-bold text-[#131316]">
-                  The MCP server runs from the repo today. We&rsquo;ll email you when one-command setup ships.
-                </span>
-              </p>
-              <WaitlistForm inputId="email-hero" center />
-            </div>
           </Reveal>
         </div>
       </div>
@@ -404,7 +385,7 @@ capture(tracer, query=question, answer=answer,
   },
   {
     title: "From plain text",
-    body: "Hand it a message. It extracts the facts and stores them. Experimental, from a clone.",
+    body: "Hand it a message. It extracts the facts and stores them. Needs a model key.",
     file: "learn.py",
     code: `from graphsight_memory import Memory
 
@@ -419,17 +400,16 @@ memory.learn(
   },
   {
     title: "From any MCP client",
-    body: "Run the MCP server from the repo. Packaged setup is next.",
+    body: "One install. Your agent gets these four tools.",
     file: "mcp tools",
-    code: `search_context("who owns checkout-service?")
-find_entity("checkout-service")
-trace_impact("checkout-service")
+    code: `recall("who owns checkout-service?")
 
-# write tools exist only when a write token is set
-remember(token, "checkout-service", "OWNED_BY",
-         "billing team", replace=True)
-forget(token, "checkout-service", "OWNED_BY",
-       "payments team")`,
+remember("checkout-service", "OWNED_BY", "billing team",
+         source="reorg-memo", replace=True)
+retract("checkout-service", "OWNED_BY")
+
+# tickets, messages or docs from another system
+add_records(source="jira", records=[...])`,
   },
 ];
 
@@ -477,131 +457,6 @@ function CodeShowcase() {
           </div>
         </div>
       </Reveal>
-    </section>
-  );
-}
-
-/* ══════════ use-case bento (kept element) ════════════════════════ */
-
-function SourceCards() {
-  return (
-    <div className="space-y-3">
-      {[
-        { icon: GitPullRequest, tint: "bg-emerald-500", label: "Pull requests", sub: "authors, reviews, files" },
-        { icon: Ticket, tint: "bg-sky-500", label: "Issues and commits", sub: "what fixed what, and when" },
-      ].map((c) => (
-        <div key={c.label} className="rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3">
-          <div className="mb-2.5 space-y-1.5">
-            <div className="h-1.5 w-24 rounded-full bg-zinc-300" />
-            <div className="h-1.5 w-32 rounded-full bg-zinc-200" />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={cn("flex h-6 w-6 items-center justify-center rounded-full", c.tint)}>
-              <c.icon className="h-3 w-3 text-white" />
-            </span>
-            <div>
-              <p className="text-[12.5px] font-bold text-[#131316]">{c.label}</p>
-              <p className="text-[11.5px] text-zinc-500">{c.sub}</p>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function LogFeed() {
-  return (
-    <div className="space-y-3">
-      {[
-        { time: "14:23:45", tag: "REMEMBER", tint: "bg-emerald-500", text: "checkout-service OWNED_BY billing team. Source: reorg-memo." },
-        { time: "14:23:45", tag: "ENDED", tint: "bg-zinc-500", text: "OWNED_BY payments team, replaced. Kept as history." },
-      ].map((l) => (
-        <div key={l.time} className="flex gap-2.5 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3">
-          <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full", l.tint)}>
-            <GitPullRequest className="h-2.5 w-2.5 text-white" />
-          </span>
-          <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold text-[#131316]">
-              [{l.time}] {l.tag}
-            </p>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-zinc-600">{l.text}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AgentRadar() {
-  const chips = [
-    { label: "Claude Code", x: "20%", y: "22%", tint: "bg-orange-500" },
-    { label: "Cursor", x: "76%", y: "34%", tint: "bg-sky-500" },
-    { label: "Windsurf", x: "62%", y: "78%", tint: "bg-teal-500" },
-  ];
-  return (
-    <div className="relative mx-auto h-44 w-full">
-      <div className="lp2-radar-fade absolute inset-0">
-        {[0, 16, 32].map((inset) => (
-          <div
-            key={inset}
-            className="absolute rounded-full border border-zinc-300"
-            style={{ inset: `${inset}%` }}
-          />
-        ))}
-      </div>
-      {chips.map((c) => (
-        <span
-          key={c.label}
-          style={{ left: c.x, top: c.y }}
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-md border border-[#131316] bg-white px-2 py-1 text-[11px] font-bold text-[#131316] shadow-[2px_2px_0_0_#131316]"
-        >
-          <span className={cn("h-2 w-2 rounded-full", c.tint)} />
-          {c.label}
-        </span>
-      ))}
-      <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg bg-[#131316] p-2 shadow-[2px_3px_0_0_#C8F169]">
-        <GitBranch className="h-4 w-4 text-white" />
-      </span>
-    </div>
-  );
-}
-
-const USE_CASES = [
-  {
-    title: "Seed it from a repo",
-    body: "One command reads a GitHub repo's PRs, issues, commits, and reviews into the store, so the agent starts with history.",
-    art: <SourceCards />,
-  },
-  {
-    title: "Watch what it learns",
-    body: "Every write is a typed fact with a source and a time. Check what your agent will remember before it answers from it.",
-    art: <LogFeed />,
-  },
-  {
-    title: "One memory, every agent",
-    body: "Any MCP client reads the same store, and writes to it when you give it a write token.",
-    art: <AgentRadar />,
-  },
-];
-
-function UseCases() {
-  return (
-    <section className="mx-auto max-w-6xl px-5 py-20">
-      <SectionHead
-        title="A memory that starts full and keeps learning"
-      />
-      <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {USE_CASES.map((u, i) => (
-          <Reveal key={u.title} delay={i * 0.07} className="h-full">
-            <div className={cn(CARD, "flex h-full flex-col p-5")}>
-              <div className="flex-1">{u.art}</div>
-              <h3 className="mt-5 text-[16px] font-bold text-[#131316]">{u.title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-600">{u.body}</p>
-            </div>
-          </Reveal>
-        ))}
-      </div>
     </section>
   );
 }
@@ -741,12 +596,11 @@ function FinalCta() {
             <Terminal className="h-5 w-5 text-white" strokeWidth={2} />
           </span>
           <h2 className="mt-5 font-display text-3xl font-bold tracking-[-0.02em] text-[#131316] sm:text-4xl">
-            Give your agent a memory
+            Rolling it out to a team?
           </h2>
           <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-zinc-600">
-            Both packages are on PyPI. Nothing to wait for, nothing to sign up for.
-            Leave your email only if you want to hear when one-command MCP setup
-            for Claude Code and Cursor ships.
+            Everything here is free to run yourselves today. A hosted version for teams
+            doesn&rsquo;t exist yet. Leave your email if you&rsquo;d want one, and we&rsquo;ll write when it does.
           </p>
         </Reveal>
         <Reveal delay={0.08} className="mt-8 flex justify-center">
@@ -761,25 +615,33 @@ function FinalCta() {
 
 const PACKAGES = [
   {
+    name: "graphsight-memory",
+    desc: "The memory. An MCP server and a Python library, with one file per repo on your disk.",
+    href: "https://pypi.org/project/graphsight-memory/",
+  },
+  {
     name: "graphsight",
-    desc: "The viewer. Opens any trace as an interactive graph in your browser. Zero dependencies. Nothing leaves your machine.",
+    desc: "The viewer. Opens any trace as an interactive graph, so you can see what your agent retrieved and what it used.",
     href: "https://pypi.org/project/graphsight/",
   },
   {
     name: "graphsight-langgraph",
-    desc: "The tracer. One callback handler records every retriever call, score, and relational path in a LangGraph agent.",
+    desc: "The tracer. One callback handler records every retriever call, score and path in a LangGraph agent.",
     href: "https://pypi.org/project/graphsight-langgraph/",
   },
 ];
+
+const MCP_CONFIG = `{ "mcpServers": { "graphsight": {
+  "command": "graphsight-mcp", "args": ["owner/name"]
+} } }`;
 
 function Install() {
   return (
     <section className="border-t border-zinc-200 bg-white">
       <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
         <SectionHead
-          eyebrow="Open source · available today"
-          title="See your agent's memory in three commands"
-          sub="The hosted engine is not ready yet. The tracer and the viewer are. Two pip packages, no account, no backend."
+          title="Give your agent a memory in two commands"
+          sub="Logged in to GitHub, it reads your last 200 PRs and issues and links them. The first run takes a minute or so on a small repo and several on a busy one."
         />
 
         <div className="mt-12 grid items-start gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -793,22 +655,17 @@ function Install() {
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               </div>
               <div className="flex flex-col gap-3">
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-300">
-                  1 · install
-                </p>
-                <CopyCommand command='pip install graphsight "graphsight-langgraph[example]"' />
-                <p className="mt-1 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-300">
-                  2 · trace your repo
-                </p>
-                <CopyCommand command='graphsight-github-trace your-org/your-repo "who touched auth recently?"' />
-                <p className="mt-1 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-300">
-                  3 · open the graph
-                </p>
-                <CopyCommand command="graphsight graphsight_out/trace_state.json" />
+                <p className="font-mono text-[12px] font-bold text-zinc-300">Claude Code</p>
+                <CopyCommand command="claude plugin marketplace add Kcodess2807/graphsight" />
+                <CopyCommand command="claude plugin install graphsight@graphsight" />
+                <p className="mt-1 font-mono text-[12px] font-bold text-zinc-300">Cursor and other MCP clients</p>
+                <CopyCommand command={INSTALL} />
+                <pre translate="no" className="whitespace-pre-wrap break-words rounded-lg border border-zinc-700 px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-200">
+                  {MCP_CONFIG}
+                </pre>
               </div>
               <p className="mt-4 text-[12.5px] leading-relaxed text-zinc-400">
-                Public repos need no token. Your browser opens on the PRs that matched,
-                who authored them, and the issues they resolve. Click any node.
+                You need uv. Then ask your agent who changed a file lately, and who reviewed it.
               </p>
             </div>
           </Reveal>
@@ -864,7 +721,7 @@ export function LandingPage() {
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    document.title = `${BRAND} · Project memory for coding agents`;
+    document.title = `${BRAND} · Stop burning tokens on context your agent already found`;
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -926,14 +783,14 @@ export function LandingPage() {
       <main tabIndex={-1} className="outline-none">
         <Hero />
         <Marquee paused={paused} onToggle={() => setPaused((v) => !v)} />
+        <Cost />
+        <Install />
         <MemoryLedger />
-        <MemoryKinds />
-        <CodeShowcase />
         <Results />
         <TraceXray />
-        <Install />
+        <MemoryKinds />
+        <CodeShowcase />
         <HowItWorks />
-        <UseCases />
         <Benefits />
         <FinalCta />
       </main>
