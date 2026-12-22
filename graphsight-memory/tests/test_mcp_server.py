@@ -1,12 +1,14 @@
 """The stdio MCP server: repo detection, first sync, and what the agent is told when it fails."""
 
 import asyncio
+import os
+import threading
 
 import pytest
 from test_memory_api import SNAPSHOT, embed
 
 from graphsight_memory import Memory
-from graphsight_memory.mcp_server import Server, build, parse_repo
+from graphsight_memory.mcp_server import FIRST, Server, build, parse_repo
 
 
 @pytest.mark.parametrize("text, repo", [
@@ -36,6 +38,11 @@ class Fake(Memory):
         return {**self.load(repo, SNAPSHOT), "incomplete": self.missing}
 
 
+@pytest.fixture(autouse=True)
+def login(monkeypatch):
+    monkeypatch.setattr("graphsight_memory.mcp_server.github_token", lambda: "t")
+
+
 def run(tmp_path, fake):
     s = Server("acme/shop", tmp_path / "s.lbug", open_memory=fake)
     s._load()
@@ -51,7 +58,7 @@ def test_tools_answer_and_a_fresh_store_is_not_resynced(tmp_path):
     s = run(tmp_path, fake)
     out = s.recall("who owns src/checkout.py?")
     assert "payments team (remembered, source: standup)" in out
-    assert fake.syncs == 1
+    assert fake.syncs == 2  # the newest few, then all of them, and none on the second start
     s.mem.close()
 
 
@@ -71,7 +78,49 @@ def test_partial_sync_is_flagged_and_retried(tmp_path):
     fake.fail = True  # a refused refresh still serves the data it has
     s = run(tmp_path, fake)
     assert "alice AUTHORED PR #7" in s.recall("who authored PR #7?")
-    assert fake.syncs == 2
+    assert fake.syncs == 3
+    s.mem.close()
+
+
+class Gated(Fake):
+    """The full sync waits until the test has asked its question."""
+
+    def sync_github(self, repo, *, prs, **kw):
+        if prs > FIRST:
+            assert self.gate.wait(20)
+            if self.fail_full:
+                raise RuntimeError("GitHub API 502")
+        return super().sync_github(repo, **kw)
+
+
+@pytest.mark.parametrize("fail_full", [False, True])
+def test_the_newest_prs_answer_while_the_rest_load(tmp_path, fail_full):
+    fake = type("F", (Gated,), {"gate": threading.Event(), "fail_full": fail_full})
+    s = Server("acme/shop", tmp_path / "s.lbug", open_memory=fake)
+    loader = threading.Thread(target=s._load)
+    loader.start()
+    early = s.recall("who authored PR #7?")
+    assert "alice AUTHORED PR #7" in early and "still loading" in early
+    fake.gate.set()
+    loader.join(20)
+    late = s.recall("who authored PR #7?")
+    assert ("502" in late) == fail_full and "still loading" not in late
+    assert (tmp_path / "s.lbug.synced").exists() != fail_full  # a failed one is retried next start
+    s.mem.close()
+
+
+def test_a_stale_store_answers_before_it_refreshes(tmp_path):
+    fake = type("F", (Gated,), {"gate": threading.Event(), "fail_full": False})
+    fake.gate.set()
+    run(tmp_path, fake).mem.close()
+    os.utime(tmp_path / "s.lbug.synced", (0, 0))
+    fake.gate.clear()
+    s = Server("acme/shop", tmp_path / "s.lbug", open_memory=fake)
+    loader = threading.Thread(target=s._load)
+    loader.start()
+    assert "alice AUTHORED PR #7" in s.recall("who authored PR #7?")
+    fake.gate.set()
+    loader.join(20)
     s.mem.close()
 
 

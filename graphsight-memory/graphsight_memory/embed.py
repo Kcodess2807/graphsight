@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from functools import lru_cache
 from typing import Callable
 
@@ -40,6 +41,7 @@ def embedder(model: str) -> Callable[[str], list[float]]:
         for i in range(0, len(texts), 64):
             with _lock:
                 out += map(_normalize, onnx.embed(texts[i:i + 64], batch_size=64))
+            time.sleep(0.005)  # without a pause this thread takes the lock straight back
         return out
     encode.many = many
     return encode
