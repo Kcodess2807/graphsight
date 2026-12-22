@@ -24,19 +24,20 @@ it, in which PR, to fix which issue, and what your team said about it.
 
 ## Use it in Claude Code, Cursor or any MCP client
 
-Install it once, with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). In Claude Code, install the plugin:
 
 ```bash
-uv tool install --python 3.12 "graphsight-memory @ git+https://github.com/Kcodess2807/graphsight#subdirectory=graphsight-memory"
+claude plugin marketplace add Kcodess2807/graphsight
+claude plugin install graphsight@graphsight
 ```
 
-Add it to Claude Code:
+For everything else, install the server once:
 
 ```bash
-claude mcp add --scope user graphsight -- graphsight-mcp
+uv tool install --python 3.12 graphsight-memory
 ```
 
-For Cursor and other clients, add this to the MCP config:
+Then add it to the MCP config in Cursor or your client:
 
 ```json
 { "mcpServers": { "graphsight": { "command": "graphsight-mcp", "args": ["owner/name"] } } }
@@ -69,6 +70,8 @@ claude mcp add --transport http graphsight http://127.0.0.1:4631/mcp
 ```
 
 The port accepts connections from your own machine only, and has no login.
+If you installed the plugin, turn it off first with `claude plugin disable graphsight@graphsight`, or
+both will try to open the same file.
 
 ## Bring in Jira, Slack, Linear or anything else
 
@@ -105,7 +108,7 @@ older ones.
 ## Use it from Python
 
 ```bash
-pip install "graphsight-memory @ git+https://github.com/Kcodess2807/graphsight#subdirectory=graphsight-memory"
+pip install graphsight-memory
 ```
 
 ```python
@@ -177,7 +180,7 @@ Where it doesn't help yet:
 
 | Folder | What | Status |
 |---|---|---|
-| [`graphsight-memory`](graphsight-memory/README.md) | The memory engine and MCP server | Alpha, install from this repo |
+| [`graphsight-memory`](graphsight-memory/README.md) | The memory engine and MCP server | Alpha, on PyPI |
 | [`graphsight`](graphsight/README.md) | The trace viewer, no dependencies | On PyPI |
 | [`graphsight-langgraph`](graphsight-langgraph/README.md) | The tracer for LangGraph | On PyPI |
 | `backend`, `frontend` | The web API, the Studio and the website | Runs from a clone |
