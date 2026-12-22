@@ -1,0 +1,35 @@
+{"repo": "home-assistant/core", "asof": "2026-12-22T19:52:11Z", "sha": "309427cac005fdc31d489d164a5e8dabadc5c523", "since": "2026-12-16"}
+{"id": "author-0", "category": "author", "question": "Who wrote PR #199001?", "gold": ["gjohansson-ST"]}
+{"id": "author-1", "category": "author", "question": "Who wrote PR #187123?", "gold": ["Petro31"]}
+{"id": "author-2", "category": "author", "question": "Who wrote PR #198947?", "gold": ["epenet"]}
+{"id": "author-3", "category": "author", "question": "Who wrote PR #199049?", "gold": ["joostlek"]}
+{"id": "reviewers-4", "category": "reviewers", "question": "Who reviewed PR #198921, other than its author?", "gold": ["erwindouna"]}
+{"id": "reviewers-5", "category": "reviewers", "question": "Who reviewed PR #198964, other than its author?", "gold": ["kel-mo", "silamon"]}
+{"id": "reviewers-6", "category": "reviewers", "question": "Who reviewed PR #198252, other than its author?", "gold": ["silamon"]}
+{"id": "reviewers-7", "category": "reviewers", "question": "Who reviewed PR #199006, other than its author?", "gold": ["abmantis"]}
+{"id": "title-8", "category": "title", "question": "Which PR was about: Remove stale entity icons?", "gold": ["PR #199090"]}
+{"id": "title-9", "category": "title", "question": "Which PR was about: Make Nintendo add_bonus_time an admin-only action?", "gold": ["PR #197223"]}
+{"id": "title-10", "category": "title", "question": "Which PR was about: Keep IPv4 host when Android TV Remote announces only IPv6?", "gold": ["PR #197644"]}
+{"id": "title-11", "category": "title", "question": "Which PR was about: Add EnergyResource registry and generalize rate transform sensors?", "gold": ["PR #198249"]}
+{"id": "quiet file-12", "category": "quiet file", "question": "Who last changed homeassistant/components/home_connect/coordinator.py, and in which PR?", "gold": ["MartinHjelmare", "PR #199135"]}
+{"id": "quiet file-13", "category": "quiet file", "question": "Who last changed tests/components/switchbot_cloud/snapshots/test_sensor.ambr, and in which PR?", "gold": ["Onero-testdev", "PR #192419"]}
+{"id": "quiet file-14", "category": "quiet file", "question": "Who last changed packages/pytest-homeassistant/pytest_homeassistant/plugins.py, and in which PR?", "gold": ["bharvey88", "PR #199287"]}
+{"id": "quiet file-15", "category": "quiet file", "question": "Who last changed homeassistant/components/matter/number.py, and in which PR?", "gold": ["BryanH1128", "PR #198969"]}
+{"id": "busy file-16", "category": "busy file", "question": "Who last changed .github/workflows/quality-scale-reviewer.md, and in which PR?", "gold": ["abmantis", "PR #199282"]}
+{"id": "busy file-17", "category": "busy file", "question": "Who last changed tests/components/matter/test_switch.py, and in which PR?", "gold": ["lboue", "PR #199068"]}
+{"id": "busy file-18", "category": "busy file", "question": "Who last changed .github/workflows/quality-scale-reviewer.lock.yml, and in which PR?", "gold": ["abmantis", "PR #199282"]}
+{"id": "busy file-19", "category": "busy file", "question": "Who last changed homeassistant/components/zwave_js/const.py, and in which PR?", "gold": ["MartinHjelmare", "PR #198933"]}
+{"id": "person's latest-20", "category": "person's latest", "question": "What is the most recently merged PR by mosandlt?", "gold": ["PR #193839"]}
+{"id": "person's latest-21", "category": "person's latest", "question": "What is the most recently merged PR by joostlek?", "gold": ["PR #199346"]}
+{"id": "person's latest-22", "category": "person's latest", "question": "What is the most recently merged PR by lackas?", "gold": ["PR #199171"]}
+{"id": "person's latest-23", "category": "person's latest", "question": "What is the most recently merged PR by gjohansson-ST?", "gold": ["PR #199011"]}
+{"id": "latest-24", "category": "latest", "question": "Which PR was merged to dev most recently?", "gold": ["PR #199346"]}
+{"id": "latest-25", "category": "latest", "question": "Which three PRs were merged to dev most recently?", "gold": ["PR #199346", "PR #199504", "PR #199509"]}
+{"id": "issue to reviewer-26", "category": "issue to reviewer", "question": "Who reviewed the PR that fixed issue #199396, other than the PR's author?", "gold": ["silamon"]}
+{"id": "issue to reviewer-27", "category": "issue to reviewer", "question": "Who reviewed the PR that fixed issue #195049, other than the PR's author?", "gold": ["joostlek"]}
+{"id": "issue to reviewer-28", "category": "issue to reviewer", "question": "Who reviewed the PR that fixed issue #199363, other than the PR's author?", "gold": ["silamon"]}
+{"id": "issue to reviewer-29", "category": "issue to reviewer", "question": "Who reviewed the PR that fixed issue #175923, other than the PR's author?", "gold": ["emontnemery", "joostlek", "tstabrawa"]}
+{"id": "everyone on a file-30", "category": "everyone on a file", "question": "Which people wrote the last 6 merged PRs that changed tests/components/matter/snapshots/test_sensor.ambr?", "gold": ["BryanH1128", "MaxRink", "lanthaler", "lboue", "mib1185"]}
+{"id": "everyone on a file-31", "category": "everyone on a file", "question": "Which people wrote the last 3 merged PRs that changed homeassistant/components/home_connect/coordinator.py?", "gold": ["Diegorro98", "MartinHjelmare", "epenet"]}
+{"id": "everyone on a file-32", "category": "everyone on a file", "question": "Which people wrote the last 3 merged PRs that changed homeassistant/components/fritz/coordinator.py?", "gold": ["joostlek", "sneumeister"]}
+{"id": "everyone on a file-33", "category": "everyone on a file", "question": "Which people wrote the last 5 merged PRs that changed homeassistant/components/music_assistant/strings.json?", "gold": ["arturpragacz", "fmunkes"]}

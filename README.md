@@ -165,7 +165,7 @@ match. [Method and every result](backend/eval/README.md).
 | Finding the right records in a big repo (ruff and home-assistant, 243 questions) | **243** | 208 keyword search (BM25) |
 
 The last row checks retrieval only: the answer was in the text Graphsight returned. No model has
-answered those questions yet. [How that was tested](backend/eval/README.md#large-repos-does-retrieval-still-find-the-answer).
+answered those questions yet, and both sides searched the same snapshot, which was missing some PRs. [How that was tested](backend/eval/README.md#large-repos-does-retrieval-still-find-the-answer).
 
 Where it doesn't help yet:
 

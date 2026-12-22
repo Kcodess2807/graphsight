@@ -62,3 +62,11 @@ def test_a_wide_pr_file_list_is_not_truncated_at_one_page(monkeypatch):
     prs = [dict(PULL)]
     gh.attach_pr_details("acme/api", prs, None, files=True)
     assert len(prs[0]["files"]) == 140
+
+
+def test_prs_come_last_updated_first(monkeypatch):
+    """GitHub's default order missed 155 of 654 recent merges in home-assistant/core."""
+    asked = []
+    monkeypatch.setattr(gh, "_get", lambda url, token, params: asked.append(params) or [])
+    gh.fetch_merged_prs("acme/api", 10, None)
+    assert (asked[0]["sort"], asked[0]["direction"]) == ("updated", "desc")

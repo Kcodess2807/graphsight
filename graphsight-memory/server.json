@@ -3,7 +3,7 @@
   "name": "io.github.Kcodess2807/graphsight",
   "title": "Graphsight",
   "description": "Ask who changed it, which PR and which issue. A repo's GitHub history as agent memory.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": {
     "url": "https://github.com/Kcodess2807/graphsight",
     "source": "github",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "graphsight-memory",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       },

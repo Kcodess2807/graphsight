@@ -72,9 +72,10 @@ def _paged(url: str, limit: int, token: str | None, params: dict,
 
 
 def fetch_merged_prs(repo: str, limit: int, token: str | None) -> list[dict]:
-    """Closed PRs, keeping only merged ones, until limit."""
+    """Merged PRs, last updated first. GitHub's default is last opened first, which
+    misses an old PR that was merged yesterday."""
     return _paged(f"{GITHUB_API}/repos/{repo}/pulls", limit, token,
-                  {"state": "closed"}, keep=lambda pr: bool(pr.get("merged_at")))
+                  {"state": "closed", "sort": "updated", "direction": "desc"}, keep=lambda pr: bool(pr.get("merged_at")))
 
 
 def fetch_issues(repo: str, limit: int, token: str | None) -> list[dict]:

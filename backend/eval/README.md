@@ -237,6 +237,10 @@ it. Now its newest links are kept, and "latest" or "recent" starts from the newe
 
 - **The fixes were made on ruff.** home-assistant was fetched afterwards and nothing was tuned on it,
   but its questions come from the same templates.
+- **The answer key had the same gap as the graph.** Both came from a snapshot that listed PRs by when
+  they were opened, which missed 155 of the 654 PRs merged in home-assistant's window. So "last
+  changed" here means last changed in the snapshot. Checked against git history, that was the wrong
+  PR for 291 of 1,606 files. Fixed after 0.1.0 by reading the last updated PRs first.
 - **This is not answer accuracy.** The name being in the text doesn't mean a model picks it out.
 - BM25 has no notion of dates, so the "latest" questions are ones it was always going to lose.
 - click and pytest are unchanged by the fixes: 70/75 and 87/88. The model results above were
