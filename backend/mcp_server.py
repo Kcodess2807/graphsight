@@ -131,6 +131,11 @@ def _citations_for(tenant: Tenant, entity_ids: list[str]) -> dict[str, list[dict
 
 def _trace_impact_impl(entity_name: str, max_hops: int) -> dict:
     tenant = get_current_tenant()
+    with tenant.db.pinned():  # several reads; a graph switch waits for them to finish
+        return _trace_impact(tenant, entity_name, max_hops)
+
+
+def _trace_impact(tenant: Tenant, entity_name: str, max_hops: int) -> dict:
     name = (entity_name or "").strip()[: config.MAX_QUERY_CHARS]
     if not name:
         return {"query_entity": entity_name, "resolved": None, "impacted": [],

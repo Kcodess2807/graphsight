@@ -1,5 +1,7 @@
 """AgentTrace: the framework-neutral trace contract. Plain dataclasses,
 zero deps, JSON-ready via asdict."""
+
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict

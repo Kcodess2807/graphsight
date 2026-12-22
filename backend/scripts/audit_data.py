@@ -27,7 +27,7 @@ _OWNER_TYPES = ("Person", "Team")
 
 def find_orphaned_nodes(db: TraceDB) -> list[dict]:
     """Entities with no RELATES_TO edges (isolated in the entity graph)."""
-    rows = db._records(db.execute(
+    rows = db.write_rows((
         f"MATCH (e:{config.NODE_TABLE}) "
         f"OPTIONAL MATCH (e)-[r:{config.REL_TABLE}]-(:{config.NODE_TABLE}) "
         f"RETURN e.id AS id, e.label AS label, e.type AS type, count(r) AS degree;"
@@ -37,7 +37,7 @@ def find_orphaned_nodes(db: TraceDB) -> list[dict]:
 
 def find_conflicting_edges(db: TraceDB) -> list[dict]:
     """Ownable nodes linked to more than one distinct Person/Team."""
-    rows = db._records(db.execute(
+    rows = db.write_rows((
         f"MATCH (a:{config.NODE_TABLE})-[:{config.REL_TABLE}]-(b:{config.NODE_TABLE}) "
         f"WHERE a.type IN $ownable AND b.type IN $owners "
         f"RETURN a.id AS aid, a.label AS alabel, a.type AS atype, "
@@ -60,7 +60,7 @@ def find_conflicting_edges(db: TraceDB) -> list[dict]:
 
 def find_alias_drift(db: TraceDB, threshold: float) -> list[dict]:
     """Separate nodes with near-duplicate embeddings (cosine >= threshold)."""
-    rows = db._records(db.execute(
+    rows = db.write_rows((
         f"MATCH (e:{config.NODE_TABLE}) "
         f"RETURN e.id AS id, e.label AS label, e.type AS type, e.embedding AS emb;"
     ))

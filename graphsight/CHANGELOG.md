@@ -1,5 +1,10 @@
 # graphsight changelog
 
+## 0.3.4 — unreleased
+
+- Fonts ship in the package. Earlier versions loaded them from Google Fonts, so opening
+  the viewer made an outside request.
+
 ## 0.3.3 — 2026-11-14
 
 - Smaller bundled UI: unused components and the toast library are gone.

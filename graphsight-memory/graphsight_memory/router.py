@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 
 from typing import TYPE_CHECKING
@@ -21,6 +22,12 @@ logger = logging.getLogger(__name__)
 
 # an id in the question is exact, so finding it mustn't depend on NER or similarity
 _ID_RE = re.compile(r"\b(pr|issue)\s*#\s*(\d+)", re.IGNORECASE)
+
+# "what changed recently?" names nothing, so there is nothing to look up but the newest items
+_RECENT_RE = re.compile(r"\b(latest|newest|recent|recently|last|lately|today|yesterday|this week)\b", re.I)
+_WORD_RE = re.compile(r"[\w@./\[\]-]{3,}")
+_DATED = ("PR", "Ticket", "Commit")
+_MAX_DATES = 20
 
 # Dedicated, bounded pool for the CPU-heavy embedding step. torch releases the
 # GIL during encode, so threads parallelize; bounding the workers keeps a burst
@@ -60,6 +67,8 @@ class RouterResponse:
     trace_log: dict
     # the typed links the walk found, as text the answer model can read
     facts: list[str] = field(default_factory=list)
+    # "PR #7: 2026-11-01", newest first: without these the model can't tell which is latest
+    dates: list[str] = field(default_factory=list)
 
 
 def _markers(words: tuple[str, ...]) -> re.Pattern:
@@ -91,10 +100,18 @@ def graph_facts(hops: list[dict], meta: dict[str, dict]) -> list[str]:
         if hop.get("origin") == "agent":
             fact += f" (remembered, source: {hop.get('source') or 'unknown'})"
             remembered.append(fact)
+        elif hop.get("origin") == "import":
+            facts.append(f"{fact} (source: {hop.get('source') or 'unknown'})")
         else:
             facts.append(fact)
     # own budget for remembered facts, so a busy node's GitHub facts can't push them out
     return remembered[: config.GRAPH_MAX_FACTS] + facts[: config.GRAPH_MAX_FACTS]
+
+
+def _dates(meta: dict[str, dict], ids: set[str]) -> list[str]:
+    dated = sorted((m for i, m in meta.items() if i in ids and m.get("ts") and m.get("type") in _DATED),
+                   key=lambda m: -m["ts"])
+    return [f"{m['label']}: {time.strftime('%Y-%m-%d', time.gmtime(m['ts']))}" for m in dated[:_MAX_DATES]]
 
 
 class TraceRouter:
@@ -137,21 +154,26 @@ class TraceRouter:
             self._extractor = EntityExtractor(prefer_gliner=False)
         return self._extractor
 
-    def _link_query_entities(self, query: str, meta: dict[str, dict]) -> list[str]:
+    def _link_query_entities(self, query: str, meta: dict[str, dict], db: "TraceDB") -> list[str]:
         """Extract query entities and match them to graph nodes by exact label."""
         ids: list[str] = []
         for kind, number in _ID_RE.findall(query):
             label = f"{'PR' if kind.lower() == 'pr' else 'Issue'} #{number}"
-            for node in self.db.find_nodes_by_label(label):
+            for node in db.find_nodes_by_label(label):
                 meta.setdefault(node["id"], {"label": node["label"], "type": node["type"]})
                 ids.append(node["id"])
+        # a file path, a login or a ticket key, written out in the question
+        words = [w.rstrip("./-") for w in _WORD_RE.findall(query)]
+        for node in db.find_named(list(dict.fromkeys(words))):
+            meta.setdefault(node["id"], {k: node[k] for k in ("label", "type", "ts")})
+            ids.append(node["id"])
         try:
             entities = self._get_extractor().extract(query)
         except Exception as exc:  # noqa: BLE001 — never let linking break a query
             logger.debug("query entity extraction failed (%s)", exc)
             return ids
         for ent in entities:
-            for node in self.db.find_nodes_by_label(ent.text):
+            for node in db.find_nodes_by_label(ent.text):
                 nid = node["id"]
                 meta.setdefault(nid, {"label": node["label"], "type": node["type"]})
                 ids.append(nid)
@@ -165,6 +187,11 @@ class TraceRouter:
         # isolated and capped, so a burst can't monopolize the request threads.
         # .result() blocks the calling worker thread, never the event loop.
         return _EMBED_EXECUTOR.submit(self._encode, text).result()
+
+    def embed_many(self, texts: list[str]) -> list[list[float]]:
+        embed = self._get_embedder()
+        many = getattr(embed, "many", None)  # an embedder passed in by the caller may not have it
+        return many(texts) if many else [embed(t) for t in texts]
 
     async def aroute(self, query: str, top_k: int | None = None) -> "RouterResponse":
         """Async entry point: run the (blocking) hybrid route off the event loop.
@@ -234,12 +261,12 @@ class TraceRouter:
         return w["vector"], w["graph"], "semantic"
 
     def _vector_hits(
-        self, query: str, k: int, meta: dict[str, dict]
+        self, query: str, k: int, meta: dict[str, dict], db: "TraceDB"
     ) -> list[tuple[str, float]]:
         """Top-k vector hits as an ordered (id, similarity) list, best first."""
         embedding = self.embed_query(query)
         try:
-            hits = self.db.vector_search(embedding, k=k)
+            hits = db.vector_search(embedding, k=k)
         except Exception as exc:  # noqa: BLE001 — empty index, etc.
             logger.debug("vector_search returned nothing (%s)", exc)
             return []
@@ -254,7 +281,7 @@ class TraceRouter:
         return out
 
     def _graph_stream(
-        self, seeds: list[str], meta: dict[str, dict]
+        self, seeds: list[str], meta: dict[str, dict], db: "TraceDB", named: list[str] = ()
     ) -> tuple[dict[str, float], list[dict]]:
         s_g: dict[str, float] = {seed: 1.0 for seed in seeds}
         hops: list[dict] = []
@@ -264,11 +291,12 @@ class TraceRouter:
         # structural two-hop path beats a proximity guess one hop away.
         frontier: dict[str, float] = {seed: 1.0 for seed in seeds}
         visited: set[str] = set(seeds)
-        for _ in range(config.GRAPH_MAX_HOPS):
+        for depth in range(config.GRAPH_MAX_HOPS):
             if not frontier:
                 break
-            expanded = self.db.expand_frontier(
-                list(frontier), config.GRAPH_NEIGHBOR_K, config.MAX_DEGREE
+            expanded = db.expand_frontier(
+                list(frontier), config.GRAPH_NEIGHBOR_K, config.MAX_DEGREE,
+                named=() if depth else named,
             )
             next_frontier: dict[str, float] = {}
             for node_id, acc in frontier.items():
@@ -294,12 +322,13 @@ class TraceRouter:
             frontier = next_frontier
         return s_g, hops
 
-    def _attach_documents(self, results: list[RoutedNode]) -> None:
-        docs_by_entity = self.db.documents_for_entities([r.id for r in results])
+    def _attach_documents(self, results: list[RoutedNode], db: "TraceDB") -> None:
+        docs_by_entity = db.documents_for_entities([r.id for r in results])
         for r in results:
             r.documents = docs_by_entity.get(r.id, [])
 
-    def build_context(self, results: list[RoutedNode], facts: list[str] = ()) -> str:
+    def build_context(self, results: list[RoutedNode], facts: list[str] = (),
+                      dates: list[str] = ()) -> str:
         """Assemble deduplicated context: cheap graph traces first, heavy text last."""
         seen_chunk_ids: set[str] = set()
         graph_traces: list[str] = []
@@ -324,6 +353,8 @@ class TraceRouter:
         sections: list[str] = []
         if facts:
             sections.append("GRAPH FACTS:\n" + "\n".join(f"- {f}" for f in facts))
+        if dates:
+            sections.append("DATES, NEWEST FIRST:\n" + "\n".join(f"- {d}" for d in dates))
         if graph_traces:
             sections.append("SYSTEM TRACES:\n" + "\n".join(graph_traces))
         if text_chunks:
@@ -331,6 +362,20 @@ class TraceRouter:
         return "\n\n".join(sections)
 
     def route(self, query: str, top_k: int | None = None) -> RouterResponse:
+        # One store for the whole query. A graph switch replaces self.db, and reading
+        # it again partway through used to stitch two graphs into one trace.
+        with ExitStack() as hold:
+            for attempt in range(2):
+                db = self.db
+                try:
+                    hold.enter_context(db.pinned())  # its close waits for this query
+                    break
+                except RuntimeError:  # GraphClosed: a switch published its successor first
+                    if attempt:
+                        raise
+            return self._route(db, query, top_k)
+
+    def _route(self, db: "TraceDB", query: str, top_k: int | None) -> RouterResponse:
         # Bound input size: spaCy/embedding cost scales with length, so an
         # oversized query is a CPU-DoS. Real questions are short — truncate.
         query = (query or "")[: config.MAX_QUERY_CHARS]
@@ -340,16 +385,23 @@ class TraceRouter:
         total_k = top_k if top_k is not None else config.TOP_K_VECTOR
         meta: dict[str, dict] = {}
 
-        pool = self._vector_hits(query, config.TOP_K_VECTOR, meta)
+        pool = self._vector_hits(query, config.TOP_K_VECTOR, meta, db)
         t_vector = time.perf_counter()
 
         # seeds: deterministic entity links first, then fuzzy cosine seeds
-        linked_seeds = self._link_query_entities(query, meta)
+        linked_seeds = self._link_query_entities(query, meta, db)
         fuzzy_seeds = [
             nid for nid, sv in sorted(pool, key=lambda kv: -kv[1])
             if sv >= config.GRAPH_SEED_MIN_SIM
         ][: config.GRAPH_SEED_TOP_N]
-        seeds = list(dict.fromkeys(linked_seeds + fuzzy_seeds))
+        newest: list[str] = []
+        if not linked_seeds and _RECENT_RE.search(query):
+            kind = ("Ticket" if re.search(r"\b(issue|ticket|bug)s?\b", query, re.I) else
+                    "Commit" if re.search(r"\bcommits?\b", query, re.I) else "PR")
+            for node in db.newest(kind, config.GRAPH_SEED_TOP_N):
+                meta.setdefault(node["id"], {k: node[k] for k in ("label", "type", "ts")})
+                newest.append(node["id"])
+        seeds = list(dict.fromkeys(linked_seeds + newest + fuzzy_seeds))
 
         # fallback: anchor on top vector hits so a relational query never idles at 0 hops
         if not seeds and pool:
@@ -358,7 +410,7 @@ class TraceRouter:
             ][: config.GRAPH_SEED_TOP_N]
         t_seeds = time.perf_counter()
 
-        graph_scores, hops = self._graph_stream(seeds, meta)
+        graph_scores, hops = self._graph_stream(seeds, meta, db, linked_seeds)
         t_graph = time.perf_counter()
         seed_set = set(seeds)
         graph_hits = sum(1 for nid in graph_scores if nid not in seed_set)
@@ -390,7 +442,7 @@ class TraceRouter:
         results.sort(key=lambda r: r.score_total, reverse=True)
         results = results[:total_k]
 
-        self._attach_documents(results)
+        self._attach_documents(results, db)
         t_docs = time.perf_counter()
 
         logger.info(
@@ -425,5 +477,6 @@ class TraceRouter:
             },
         }
         return RouterResponse(
-            query=query, results=results, trace_log=trace_log, facts=graph_facts(hops, meta)
+            query=query, results=results, trace_log=trace_log, facts=graph_facts(hops, meta),
+            dates=_dates(meta, set(graph_scores)),
         )

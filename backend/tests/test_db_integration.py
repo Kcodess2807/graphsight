@@ -305,3 +305,74 @@ def test_stale_but_similar_loses_to_fresh_and_connected(db):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])
+
+
+# ---- store lifecycle: a graph switch while queries run ------------------------
+
+def _two_hop_store(path, tag: str) -> TraceDB:
+    d = TraceDB(path, pool_size=2)
+    d.init_schema()
+    for i in range(3):
+        d.upsert_node(f"{tag}:{i}", f"{tag} node {i}", "PR", NEAR if i == 0 else FAR)
+    d.add_relationship(f"{tag}:0", f"{tag}:1", relation=config.RELATION_AUTHORED)
+    d.add_relationship(f"{tag}:1", f"{tag}:2", relation=config.RELATION_AUTHORED)
+    d.build_vector_index()
+    return d
+
+
+def test_a_switch_mid_query_does_not_mix_two_graphs(tmp_path):
+    """The router read self.db afresh at every step, so a switch partway through a query
+    took its seeds from one graph and its walk from the other: about 10% of queries
+    during a switch under load, all returned as success."""
+    a, b = _two_hop_store(tmp_path / "a.lbug", "a"), _two_hop_store(tmp_path / "b.lbug", "b")
+    r = TraceRouter(a)
+    r._encode = lambda text: QUERY_VEC
+    r._get_extractor = lambda: type("E", (), {"extract": lambda self, q: []})()
+    r._classify_intent = lambda q: (0.15, 0.85, "relational")
+    seeds_then_switch = a.vector_search
+
+    def switch_after_seeding(*args, **kwargs):
+        hits = seeds_then_switch(*args, **kwargs)
+        r.db = b  # what /api/graphs/switch does, landing between two steps of this query
+        return hits
+
+    a.vector_search = switch_after_seeding
+    res = r.route("who authored it", top_k=10)
+    hops = res.trace_log["execution_path"]["graph_hops"]
+    assert hops, "the walk found nothing: it ran against the other graph"
+    ids = {res_.id for res_ in res.results} | {h["to_id"] for h in hops}
+    assert {i.split(":")[0] for i in ids} == {"a"}
+    a.close(), b.close()
+
+
+def test_close_waits_for_a_running_query_and_refuses_new_ones(db):
+    """close() used to shut connections under a query still running on them."""
+    import threading
+    from graphsight_memory.db import GraphClosed
+
+    db.upsert_node("n", "n", "PR", NEAR)
+    running, finish, errors = threading.Event(), threading.Event(), []
+
+    def query():
+        try:
+            with db.pinned():
+                running.set()
+                finish.wait(5)
+                db.count_nodes()  # a later statement of the same query
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    q = threading.Thread(target=query)
+    q.start()
+    running.wait(5)
+    closer = threading.Thread(target=db.close)
+    closer.start()
+    closer.join(0.3)
+    assert closer.is_alive(), "close() did not wait for the running query"
+    with pytest.raises(GraphClosed):
+        with db.pinned():
+            pass
+    finish.set()
+    q.join(5)
+    closer.join(5)
+    assert not errors and not closer.is_alive()

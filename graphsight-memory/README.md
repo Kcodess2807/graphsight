@@ -1,5 +1,7 @@
 # graphsight-memory
 
+<!-- mcp-name: io.github.Kcodess2807/graphsight -->
+
 Project memory for coding agents. It reads a repo's GitHub history into a typed graph, lets
 your agent add the team facts GitHub doesn't hold, and hands back the facts for a question
 with the source of each one.
@@ -8,11 +10,13 @@ with the source of each one.
 pip install graphsight-memory
 ```
 
+It includes an MCP server for Claude Code, Cursor and other clients: `graphsight-mcp`. [Setup](https://github.com/Kcodess2807/graphsight#use-it-in-claude-code-cursor-or-any-mcp-client).
+
 ```python
 from graphsight_memory import Memory
 
 mem = Memory("team.lbug")                         # one local file
-mem.sync_github("org/repo")                       # PRs, issues, people, files
+mem.sync_github("org/repo")                       # uses GITHUB_TOKEN or your `gh` login
 mem.remember("src/checkout.py", "OWNED_BY", "payments team", source="standup")
 
 r = mem.recall("Who wrote the last change to the file payments owns?")
@@ -68,6 +72,20 @@ mem.learn("Ownership of checkout moved to the billing team.", source="reorg-memo
 An LLM pulls the facts out, using only the allowed relations, and each one is remembered. It
 sees what is already stored, so an update replaces the old fact.
 
+## Records from other systems
+
+```python
+mem.ingest([{
+    "id": "SHOP-77", "type": "Ticket", "title": "Refunds fail", "text": "Broke after PR #7",
+    "url": "https://...", "date": "2026-11-05",
+    "links": [{"relation": "ASSIGNED_TO", "to": "erin"}, {"relation": "REPORTED", "from": "bob"}],
+}], source="jira")
+```
+
+Only `id` is required. `PR #7` and `Issue #7` in the text become links. Use `to` when the record is the
+subject and `from` when it is the object. Sending a record again replaces its text and links, and one
+bad record stops the whole call before anything is written.
+
 ## Without the network
 
 ```python
@@ -79,7 +97,7 @@ mem.load("org/repo", "snapshot.json")             # {pulls, issues, commits}, as
 Measured on frozen repos with tasks written before any run and graded by exact match. On 28
 questions that join a told fact to a GitHub fact, on a repo nothing was tuned on, graph
 memory answered 27, replaying past statements answered 10, and no memory 5. On plain
-lookups it ties keyword search. Every repo tested so far fits in one prompt, and putting
+lookups it ties keyword search. Every repo tested with a model so far fits in one prompt, and putting
 everything in the prompt did as well. [The full evaluation](https://github.com/Kcodess2807/graphsight/tree/main/backend/eval).
 
 ## Requirements

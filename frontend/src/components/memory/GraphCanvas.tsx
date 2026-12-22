@@ -70,7 +70,7 @@ function CanvasInner({ trace, tracing, focusNode, onSelectNode, readOnly }: Grap
       // the relation is why the walk took this hop; only the traced path, to stay readable
       label: e.active && !tracing ? e.relation : undefined,
       ariaLabel: e.relation ? `${e.relation}: ${e.source} to ${e.target}` : undefined,
-      labelStyle: { fontFamily: "JetBrains Mono, monospace", fontSize: 10, fontWeight: 700, fill: "#131316" },
+      labelStyle: { fontFamily: "JetBrains Mono Variable, monospace", fontSize: 10, fontWeight: 700, fill: "#131316" },
       labelBgStyle: { fill: "#FFFFFF" },
       labelBgPadding: [6, 3] as [number, number],
       labelBgBorderRadius: 4,

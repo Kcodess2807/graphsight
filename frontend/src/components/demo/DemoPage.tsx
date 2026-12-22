@@ -9,6 +9,7 @@ import { BTN_PRIMARY, CARD } from "@/components/landing/_shared";
 import { LogoMark } from "@/components/Wordmark";
 import {
   API_BASE,
+  ENGINE_IS_LOCAL,
   ApiError,
   demoIngest,
   demoRemember,
@@ -333,10 +334,27 @@ export function DemoPage() {
         </p>
 
         {up === null && (
-          <p role="status" className="mt-8 text-sm text-zinc-600">Looking for the engine on this machine…</p>
+          <p role="status" className="mt-8 text-sm text-zinc-600">
+            {ENGINE_IS_LOCAL
+              ? "Looking for the engine on this machine…"
+              : "Waking the demo server. It sleeps when idle, so this can take up to a minute…"}
+          </p>
         )}
 
-        {up === false && (
+        {up === false && !ENGINE_IS_LOCAL && (
+          <div className={cn(CARD, "mt-8 p-5")} role="status">
+            <h2 className="font-display text-lg font-bold text-[#131316]">The demo server didn't answer</h2>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-600">
+              Reload to try again, or{" "}
+              <Link to="/memory/preview" className="font-bold text-emerald-700 underline-offset-2 hover:underline">
+                open the sample trace
+              </Link>
+              , which needs no server.
+            </p>
+          </div>
+        )}
+
+        {up === false && ENGINE_IS_LOCAL && (
           <div className={cn(CARD, "mt-8 p-5")} role="status">
             <h2 className="font-display text-lg font-bold text-[#131316]">The engine isn't running</h2>
             <p className="mt-1 text-sm leading-relaxed text-zinc-600">

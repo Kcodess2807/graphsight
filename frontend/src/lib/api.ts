@@ -430,9 +430,12 @@ async function demoPost<T>(path: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-// a browser can hold a call to localhost open while it asks for permission
+export const ENGINE_IS_LOCAL = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API_BASE);
+
+// a browser can hold a call to localhost open while it asks for permission;
+// the hosted engine sleeps when idle and takes a while to wake
 export const engineIsUp = () =>
-  fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) }).then((r) => r.ok, () => false);
+  fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(ENGINE_IS_LOCAL ? 4000 : 90000) }).then((r) => r.ok, () => false);
 
 export const demoSnapshots = () =>
   getJSON<{ repos: string[] }>("/api/demo/snapshots").then((r) => r.repos, () => [] as string[]);

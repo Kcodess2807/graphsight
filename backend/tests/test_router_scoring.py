@@ -4,6 +4,7 @@ Uses a fake store and a stub embedder so the ranking logic is tested on its
 own — no DB driver, no model download.
 """
 import time
+from contextlib import contextmanager
 
 import pytest
 
@@ -21,10 +22,20 @@ class FakeDB:
         self._hits = hits
         self._neighbours = neighbours
 
+    @contextmanager
+    def pinned(self):
+        yield self
+
     def vector_search(self, embedding, k=10):
         return self._hits[:k]
 
-    def expand_frontier(self, node_ids, k, max_degree):
+    def find_named(self, tokens, limit=5):
+        return []
+
+    def newest(self, node_type, k):
+        return []
+
+    def expand_frontier(self, node_ids, k, max_degree, named=()):
         return {n: self._neighbours.get(n, [])[:k] for n in node_ids
                 if n in self._neighbours}
 

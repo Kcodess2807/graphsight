@@ -85,13 +85,15 @@ class AgentMemory:
         # prefer the structural node (pr:..., person:...): it holds the typed edges
         return next((n["id"] for n in nodes if ":" in n["id"]), nodes[0]["id"])
 
-    def _node(self, name: str) -> str:
+    def _resolve(self, name: str) -> tuple[str, Sequence[float] | None]:
+        """The node a name refers to, plus an embedding when it is memory's own node.
+        A forget can drop a mem: node at any moment, so remember re-creates it inside
+        its write. Embedding happens here, outside the lock, so reads aren't blocked
+        on the model."""
         found = self._find(name)
-        if found:
-            return found
-        node_id = f"mem:{slugify(name)}"
-        self.db.upsert_node(node_id, name, "Concept", self.embed(name))
-        return node_id
+        if found and not found.startswith("mem:"):
+            return found, None  # structural nodes are never dropped by forget
+        return found or f"mem:{slugify(name)}", self.embed(name)
 
     def remember(
         self, subject: str, relation: str, obj: str, *, source: str, replace: bool = False
@@ -100,10 +102,16 @@ class AgentMemory:
         of the same relation: they stop being retrieved but stay in the store."""
         subject, obj = _name(subject, "subject"), _name(obj, "object")
         relation = _relation(relation)
-        a, b = self._node(subject), self._node(obj)
+        (a, a_vec), (b, b_vec) = self._resolve(subject), self._resolve(obj)
         now = int(time.time())
-        replaced = self.db.end_memory_edges(a, relation, keep_to_id=b, ts=now) if replace else 0
-        self.db.add_memory_edge(a, b, relation, config.AGENT_FACT_WEIGHT, source, now)
+        # One write. A concurrent forget used to drop a freshly created node before
+        # its edge landed, and remember reported a fact it never stored.
+        with self.db.writing():
+            for node_id, name, vec in ((a, subject, a_vec), (b, obj, b_vec)):
+                if vec is not None:
+                    self.db.upsert_node(node_id, name, "Concept", vec)  # MERGE: no-op when present
+            replaced = self.db.end_memory_edges(a, relation, keep_to_id=b, ts=now) if replace else 0
+            self.db.add_memory_edge(a, b, relation, config.AGENT_FACT_WEIGHT, source, now)
         return {"subject": a, "relation": relation, "object": b, "replaced": replaced}
 
     def learn(self, text: str, llm, model: str, *, source: str,
@@ -156,6 +164,7 @@ class AgentMemory:
         a, b = self._find(subject), self._find(obj)
         if not (a and b):
             return 0
-        removed = self.db.delete_memory_edges(a, relation, b)
-        self.db.drop_orphan_memory_nodes()
+        with self.db.writing():
+            removed = self.db.delete_memory_edges(a, relation, b)
+            self.db.drop_orphan_memory_nodes()
         return removed

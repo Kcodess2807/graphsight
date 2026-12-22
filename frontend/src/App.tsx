@@ -71,7 +71,7 @@ function AppRoutes() {
         element={
           <PageMessage
             title="Page not found"
-            body="That link doesn't match a page here. The live demo runs without a backend."
+            body="That link doesn't match a page here. The sample trace runs without a backend."
           />
         }
       />

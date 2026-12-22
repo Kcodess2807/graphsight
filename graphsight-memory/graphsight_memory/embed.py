@@ -22,7 +22,7 @@ def _normalize(vec) -> list[float]:
 
 @lru_cache(maxsize=4)
 def embedder(model: str) -> Callable[[str], list[float]]:
-    """text -> unit vector, MiniLM on ONNX through fastembed."""
+    """text -> unit vector, MiniLM on ONNX through fastembed. Its .many takes a list."""
     from fastembed import TextEmbedding
 
     name = model if "/" in model else f"sentence-transformers/{model}"
@@ -33,4 +33,13 @@ def embedder(model: str) -> Callable[[str], list[float]]:
         # ponytail: one lock around ONNX; a session per thread if embeds ever queue
         with _lock:
             return _normalize(next(iter(onnx.embed([text]))))
+
+    def many(texts: list[str]) -> list[list[float]]:
+        out: list[list[float]] = []
+        # the lock goes back between chunks, so a question isn't stuck behind a whole import
+        for i in range(0, len(texts), 64):
+            with _lock:
+                out += map(_normalize, onnx.embed(texts[i:i + 64], batch_size=64))
+        return out
+    encode.many = many
     return encode

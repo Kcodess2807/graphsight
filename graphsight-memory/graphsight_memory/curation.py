@@ -78,10 +78,10 @@ class CurationEngine:
     def _ensure_index_loaded(self) -> None:
         if self._index_loaded:
             return
-        rows = self.db.execute(
+        rows = self.db.write_rows(
             f"MATCH (e:{config.NODE_TABLE}) RETURN e.id AS id, e.label AS label, "
             f"e.type AS type, e.embedding AS emb;"
-        ).get_as_df().to_dict("records")
+        )
         for r in rows:
             if r["emb"] is not None:
                 self._add_to_index(r["id"], r["label"], r["type"], list(r["emb"]))
