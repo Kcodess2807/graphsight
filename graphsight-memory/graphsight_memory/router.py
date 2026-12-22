@@ -26,6 +26,8 @@ _ID_RE = re.compile(r"\b(pr|issue)\s*#\s*(\d+)", re.IGNORECASE)
 # "what changed recently?" names nothing, so there is nothing to look up but the newest items
 _RECENT_RE = re.compile(r"\b(latest|newest|recent|recently|last|lately|today|yesterday|this week)\b", re.I)
 _WORD_RE = re.compile(r"[\w@./\[\]-]{3,}")
+_COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.S)  # PR template instructions
+_BLANKS_RE = re.compile(r"\n\s*\n+")
 _DATED = ("PR", "Ticket", "Commit")
 _MAX_DATES = 20
 
@@ -345,6 +347,11 @@ class TraceRouter:
                     continue
                 if cid not in seen_chunk_ids:
                     seen_chunk_ids.add(cid)
+                    text = _BLANKS_RE.sub("\n", _COMMENT_RE.sub("", text)).strip()
+                    # what the question is about keeps its text; its neighbours get a headline
+                    cap = config.SEED_TEXT_CHARS if node.score_graph >= 1 else config.LINKED_TEXT_CHARS
+                    if len(text) > cap:
+                        text = text[:cap].rstrip() + "..."
                     text_chunks.append(f"[{label}] {text}")
                 else:
                     # duplicate chunk: keep the relationship fact, drop the text
