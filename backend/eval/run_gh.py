@@ -25,13 +25,13 @@ import threading
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 from eval.grade import grade  # noqa: E402
-from eval.run_retrieval import load  # noqa: E402
 
 REPO, CORPUS = "home-assistant/core", "home_assistant_core_merged"
 TASKS = HERE / "tasks/home_assistant_gh.jsonl"
@@ -119,6 +119,11 @@ def run(command: str, clone: Path) -> str:
         time.sleep(wait)  # GitHub's search limit is ours to wait out, not the agent's mistake
     out = p.stdout if p.returncode == 0 else f"error: {p.stderr or p.stdout}"
     return (out[:MAX_OUT] + "\n(cut: ask for less)") if len(out) > MAX_OUT else out or "(no output)"
+
+
+def load(name: str) -> dict:
+    from eval.run_retrieval import load  # here, because importing it pins the clock for every test
+    return load(name)
 
 
 def make_tasks(clone: Path) -> dict:
@@ -262,6 +267,7 @@ def main() -> None:
         t = time.perf_counter()
         mem.load(REPO, load(CORPUS))
         print(f"graph built in {time.perf_counter() - t:.0f}s", flush=True)
+    config.RECENCY_NOW = datetime.fromisoformat(meta["asof"].replace("Z", "+00:00")).timestamp()
     llm, model, budget = make_client(), config.OPENROUTER_MODEL, Budget(args.cap)
     arms = {"graphsight": (RECALL, lambda q: mem.recall(q).text[:MAX_OUT]),
             "gh and git": (RUN, lambda c: run(c, args.clone))}
