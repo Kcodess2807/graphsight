@@ -205,7 +205,7 @@ def answer(llm, model: str, budget: Budget, prompt: str, spec: dict, call) -> di
                 msg = resp.choices[0].message
                 break
             except Exception as exc:  # noqa: BLE001 — a dropped call shouldn't cost the run
-                if attempt == 2:
+                if attempt == 2 or "402" in str(exc):  # out of credit: retrying can't help
                     return row | {"stopped": f"call failed: {exc}"[:300]}
                 time.sleep(3)
         cost = float(getattr(resp.usage, "cost", 0) or 0)
@@ -265,10 +265,16 @@ def main() -> None:
     llm, model, budget = make_client(), config.OPENROUTER_MODEL, Budget(args.cap)
     arms = {"graphsight": (RECALL, lambda q: mem.recall(q).text[:MAX_OUT]),
             "gh and git": (RUN, lambda c: run(c, args.clone))}
+    # answers from an earlier run of this label are kept, so a run cut short isn't paid for twice
+    saved = HERE / f"results/{args.label}.jsonl"
+    old = [json.loads(x) for x in saved.read_text(encoding="utf-8").splitlines()] if saved.exists() else []
+    old = {(r["arm"], r["id"]): r for r in old if not r.get("stopped")}
     jobs = [(a, t) for t in tasks for a in arms]
 
     def one(job) -> dict:
         arm, task = job
+        if kept_row := old.get((arm, task["id"])):
+            return kept_row
         spec, call = arms[arm]
         prompt = PROMPT.format(repo=REPO, asof=meta["asof"], question=task["question"])
         row = answer(llm, model, budget, prompt, spec, call)
@@ -280,7 +286,7 @@ def main() -> None:
     (HERE / f"results/{args.label}.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
     done = {t["id"] for t in tasks} - {r["id"] for r in rows if r.get("stopped")}
     lines = [f"Model `{model}`, {REPO} as of {meta['asof']}. {len(done)} of {len(tasks)} questions finished on both "
-             f"sides. Spent ${budget.spent:.3f}.\n", "| Question | " + " | ".join(arms) + " |", "|---|" + "---|" * len(arms)]
+             f"sides. Spent ${sum(r['cost'] for r in rows):.3f}.\n", "| Question | " + " | ".join(arms) + " |", "|---|" + "---|" * len(arms)]
     kept = {a: [r for r in rows if r["arm"] == a and r["id"] in done] for a in arms}
     for kind in dict.fromkeys(t["category"] for t in tasks):
         cells = [[r["correct"] for r in kept[a] if r["category"] == kind] for a in arms]
