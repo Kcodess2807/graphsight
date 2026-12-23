@@ -168,7 +168,7 @@ async def trace(request: Request, req: TraceRequest) -> dict:
     response = await router.aroute(req.query, top_k=req.top_k or config.TOP_K_VECTOR)
     payload = asdict(response)
     # rendered context the generation model would receive
-    for node, result in zip(response.results, payload["results"]):
+    for node, result in zip(response.results, payload["results"], strict=True):
         result["page_content"] = format_page_content(node)
     payload["context"] = router.build_context(response.results, response.facts, response.dates)
     _ISSUED.set(payload["context"].strip(), True)

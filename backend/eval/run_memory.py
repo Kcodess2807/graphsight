@@ -65,7 +65,7 @@ def main() -> int:
 
     episodes = work / "episodes"
     episodes.mkdir()
-    for n, (task_id, text) in enumerate(statements):
+    for n, (_, text) in enumerate(statements):
         # a statement as a remembered run: what was said, so recall can return it
         (episodes / f"{n:03d}.json").write_text(json.dumps({
             "query": text, "answer": text, "outcome": "success",

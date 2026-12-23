@@ -218,7 +218,7 @@ def run_traced(corpus: list[Document], question: str, repo: str, k: int):
     except ImportError:
         raise SystemExit(
             'LangGraph is required for the demo agent: pip install "graphsight-langgraph[example]"'
-        )
+        ) from None
     from typing import TypedDict
 
     retriever = LexicalGraphRetriever(corpus=corpus, k=k)

@@ -84,7 +84,7 @@ class BM25:
 
     def top(self, query: str, k: int) -> list[int]:
         scores = []
-        for tf, length in zip(self.tf, self.len):
+        for tf, length in zip(self.tf, self.len, strict=True):
             s = sum(
                 self.idf.get(w, 0) * tf[w] * (self.k1 + 1)
                 / (tf[w] + self.k1 * (1 - self.b + self.b * length / self.avg))
@@ -158,7 +158,7 @@ def main() -> int:
         contexts = [build(t["question"]) for t in tasks]
         with ThreadPoolExecutor(args.workers) as pool:
             answers = list(pool.map(ask, [t["question"] for t in tasks], contexts))
-        for task, context, (answer, usage) in zip(tasks, contexts, answers):
+        for task, context, (answer, usage) in zip(tasks, contexts, answers, strict=True):
             record(task, name, answer, usage, len(context))
         print(f"{name}: done", flush=True)
 

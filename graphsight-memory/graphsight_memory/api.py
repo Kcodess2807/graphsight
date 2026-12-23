@@ -91,7 +91,7 @@ class Memory:
         # a store built before promotions were recognised still links them to files
         self.db.drop_file_edges([f"pr:{repo}#{p['number']}" for p in snapshot.get("pulls", ()) if p.get("promotes")])
         texts = list({n[2] for n in batch.nodes.values()})
-        vectors = dict(zip(texts, self.router.embed_many(texts)))
+        vectors = dict(zip(texts, self.router.embed_many(texts), strict=True))
         # a live index is updated row by row, which took minutes for 5,000 nodes
         with self.db.writing():
             self.db.drop_vector_index()

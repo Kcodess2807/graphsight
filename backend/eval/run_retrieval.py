@@ -109,7 +109,7 @@ def main() -> None:
         n = rows["all"][0]
         print(f"\n{name}: {len(docs)} records, about {sum(map(len, docs)) // 4:,} tokens. "
               f"Built in {built:.0f}s, {1000 * spent / n:.0f} ms a question.")
-        print(f"| Question | tasks | graph | BM25 |\n|---|---|---|---|")
+        print("| Question | tasks | graph | BM25 |\n|---|---|---|---|")
         for key, (total, g, b) in rows.items():
             if key != "all":
                 print(f"| {key} | {total} | {g} | {b} |")
