@@ -134,25 +134,6 @@ def test_bad_input_is_refused(db, subject, relation, obj):
         AgentMemory(db, embed).remember(subject, relation, obj, source="t")
 
 
-def test_mcp_writes_need_the_configured_token(db, monkeypatch):
-    import mcp_server
-
-    r = router(db)
-    monkeypatch.setattr(mcp_server, "get_current_tenant", lambda: mcp_server.Tenant(router=r, db=db))
-    monkeypatch.setattr(config, "MCP_WRITE_TOKEN", None)
-    assert not mcp_server._remember_impl("anything", "a", "OWNS", "b", False)["ok"]
-
-    monkeypatch.setattr(config, "MCP_WRITE_TOKEN", "s3cret")
-    assert not mcp_server._remember_impl("wrong", "a", "OWNS", "b", False)["ok"]
-    assert not mcp_server._forget_impl("", "a", "OWNS", "b")["ok"]
-    assert agent_edges(db) == []
-
-    assert mcp_server._remember_impl("s3cret", "checkout-service", "OWNED_BY", "payments team", False)["ok"]
-    assert agent_edges(db)[0]["source"] == "mcp"
-    assert mcp_server._forget_impl("s3cret", "checkout-service", "OWNED_BY", "payments team")["removed"] == 1
-    assert mcp_server._remember_impl("s3cret", "", "OWNED_BY", "x", False)["ok"] is False
-
-
 class FakeLLM:
     """Answers every chat call with a fixed reply, like the OpenAI client shape."""
 

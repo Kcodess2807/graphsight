@@ -79,20 +79,31 @@ export class ApiError extends Error {
   }
 }
 
+// Set by /demo when it loads a repo: the server keeps a graph for this visitor alone.
+let visitor = "";
+const visitorHeader = (): Record<string, string> => (visitor ? { "X-Graph-Visitor": visitor } : {});
+
 async function postJSON<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...visitorHeader() },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    throw new ApiError(res.status, `${path} → HTTP ${res.status} ${res.statusText}`);
-  }
+  if (!res.ok) throw new ApiError(res.status, await problem(res));
   return (await res.json()) as T;
 }
 
+// the server's own sentence when it sent one
+async function problem(res: Response): Promise<string> {
+  const detail = await res.json().then((j) => j?.detail, () => undefined);
+  if (typeof detail === "string") return detail;
+  return res.status === 429
+    ? "Too many requests. Wait a minute and try again."
+    : `The engine answered with an error (HTTP ${res.status}).`;
+}
+
 async function getJSON<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
+  const res = await fetch(`${API_BASE}${path}`, { headers: visitorHeader() });
   if (!res.ok) {
     throw new ApiError(res.status, `${path} → HTTP ${res.status} ${res.statusText}`);
   }
@@ -127,24 +138,7 @@ export async function fetchSuggestions(limit = 5): Promise<Suggestion[]> {
 
 const _answerCache = new Map<string, string>();
 
-// generate a short answer grounded in the retrieved context; cached
-export async function generateAnswer(
-  query: string,
-  context: string
-): Promise<string> {
-  const key = `${query}::${context}`;
-  const cached = _answerCache.get(key);
-  if (cached !== undefined) return cached;
-  const res = await postJSON<{ answer: string }>("/api/answer", {
-    query,
-    context,
-  });
-  const answer = res.answer ?? "";
-  if (answer) _answerCache.set(key, answer);
-  return answer;
-}
-
-// streams /api/answer/stream, calling onToken with cumulative text; falls back to blocking
+// streams /api/answer/stream, calling onToken with cumulative text
 export async function streamAnswer(
   query: string,
   context: string,
@@ -162,11 +156,11 @@ export async function streamAnswer(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, context }),
   });
-  // no streamable body (older browser / buffering proxy) - fall back to a single read
+  // shown in place of the answer and not cached, so asking again can work
   if (!res.ok || !res.body) {
-    const fallback = await generateAnswer(query, context);
-    onToken(fallback);
-    return fallback;
+    const why = await problem(res);
+    onToken(why);
+    return why;
   }
 
   const reader = res.body.getReader();
@@ -411,25 +405,6 @@ export interface IngestResult {
   example: { pr: number; title: string; author: string; file: string } | null;
 }
 
-// like postJSON, but keeps the server's own sentence for the page to show
-async function demoPost<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const detail = await res.json().then((j) => j?.detail, () => undefined);
-    throw new ApiError(
-      res.status,
-      typeof detail === "string" ? detail : res.status === 429
-        ? "Too many requests. Wait a minute and try again."
-        : `The engine answered with an error (HTTP ${res.status}).`
-    );
-  }
-  return (await res.json()) as T;
-}
-
 export const ENGINE_IS_LOCAL = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API_BASE);
 
 // a browser can hold a call to localhost open while it asks for permission;
@@ -440,11 +415,13 @@ export const engineIsUp = () =>
 export const demoSnapshots = () =>
   getJSON<{ repos: string[] }>("/api/demo/snapshots").then((r) => r.repos, () => [] as string[]);
 
-export const demoIngest = (repo: string, snapshot: boolean) =>
-  demoPost<IngestResult>("/api/demo/ingest", { repo, snapshot });
+export const demoIngest = (repo: string, snapshot: boolean) => {
+  visitor ||= crypto.randomUUID();
+  return postJSON<IngestResult>("/api/demo/ingest", { repo, snapshot });
+};
 
 export const demoRemember = (subject: string, relation: string, object: string, source: string, replace: boolean) =>
-  demoPost<{ replaced: number }>("/api/demo/remember", { subject, relation, object, source, replace });
+  postJSON<{ replaced: number }>("/api/demo/remember", { subject, relation, object, source, replace });
 
 export const demoRetract = (subject: string, relation: string) =>
-  demoPost<{ ended: number }>("/api/demo/retract", { subject, relation });
+  postJSON<{ ended: number }>("/api/demo/retract", { subject, relation });

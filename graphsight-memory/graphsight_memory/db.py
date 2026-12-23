@@ -152,10 +152,14 @@ class TraceDB:
     """
 
     def __init__(
-        self, db_path: str | Path = config.DB_PATH, *, pool_size: int | None = None
+        self, db_path: str | Path = config.DB_PATH, *, pool_size: int | None = None,
+        max_bytes: int | None = None,
     ) -> None:
         self.db_path = str(db_path)
-        self._db = lb.Database(self.db_path)
+        # LadybugDB reserves 8 TB of address space per store, so about 15 fit in one
+        # process. max_bytes (a power of two) caps it for a process that opens many.
+        limits = {"max_db_size": max_bytes, "buffer_pool_size": max_bytes // 4} if max_bytes else {}
+        self._db = lb.Database(self.db_path, **limits)
         self._closed = False
         # units of work (a whole query, a whole remember) holding this store; see pinned()
         self._users = 0
@@ -640,28 +644,6 @@ class TraceDB:
             })
         return rows
 
-    def neighbors(self, node_id: str, k: int = config.TOP_K_GRAPH) -> list[dict[str, Any]]:
-        """One-hop graph neighbours, strongest edge first (deterministic order)."""
-        return self._fetch(
-            f"MATCH (a:{config.NODE_TABLE} {{id: $id}})"
-            f"-[r:{config.REL_TABLE}]-(b:{config.NODE_TABLE}) "
-            f"RETURN b.id AS id, b.label AS label, b.type AS type, "
-            f"r.confidence AS confidence "
-            f"ORDER BY r.confidence DESC, b.id ASC "
-            f"LIMIT $k;",
-            {"id": node_id, "k": k},
-        )
-
-    def node_degree(self, node_id: str) -> int:
-        """Distinct one-hop neighbour count — used to detect hub super-nodes."""
-        rows = self._fetch(
-            f"MATCH (a:{config.NODE_TABLE} {{id: $id}})"
-            f"-[r:{config.REL_TABLE}]-(b:{config.NODE_TABLE}) "
-            f"RETURN count(DISTINCT b.id) AS d;",
-            {"id": node_id},
-        )
-        return int(rows[0]["d"]) if rows else 0
-
     def expand_frontier(
         self, node_ids: list[str], k: int, max_degree: int, named: Collection[str] = ()
     ) -> dict[str, list[dict[str, Any]]]:
@@ -817,9 +799,7 @@ class TraceDB:
     def close(self, timeout: float = 30.0) -> None:
         """Close every connection once no unit of work holds the store (idempotent).
 
-        New pins are refused from the start. ``/api/graphs/switch`` publishes the new
-        store before closing the old one, so new queries go there while queries
-        already running here finish. Closing used to happen immediately, which
+        New pins are refused from the start, while queries already running here finish. Closing used to happen immediately, which
         interrupted running queries mid-statement.
         """
         with self._idle:
@@ -843,10 +823,3 @@ class TraceDB:
 
     def __exit__(self, *_exc: object) -> None:
         self.close()
-
-
-def get_db(db_path: str | Path = config.DB_PATH, *, init: bool = True) -> TraceDB:
-    db = TraceDB(db_path)
-    if init:
-        db.init_schema()
-    return db

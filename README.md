@@ -193,7 +193,7 @@ Where it doesn't help yet:
 | [`graphsight-memory`](graphsight-memory/README.md) | The memory engine and MCP server | Alpha, on PyPI |
 | [`graphsight`](graphsight/README.md) | The trace viewer, no dependencies | On PyPI |
 | [`graphsight-langgraph`](graphsight-langgraph/README.md) | The tracer for LangGraph | On PyPI |
-| `backend`, `frontend` | The web API, the Studio and the website | Runs from a clone |
+| `backend`, `frontend` | The web API, the Studio and the website | Runs from a clone, on Python 3.12 |
 
 [How it works](docs/ARCHITECTURE.md) covers the design, the ranking, the web API and running the
 Studio locally.

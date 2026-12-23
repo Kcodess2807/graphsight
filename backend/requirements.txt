@@ -1,6 +1,5 @@
-# Requires Python 3.12+. On 3.11 the LadybugDB VECTOR extension loads but
-# CREATE_VECTOR_INDEX throws 'Caught an unknown exception!', so ingestion fails
-# at the index build. Verified on 3.12.3 and 3.13.7.
+# Python 3.12 only: the onnxruntime pinned below has no wheels for 3.13 or later, and
+# LadybugDB can't build its vector index on 3.11.
 
 # The engine is its own package: pip install -e ../graphsight-memory first.
 
@@ -23,7 +22,7 @@ openai>=1.40.0                 # OpenRouter client (deep-merge + intent + judge)
 python-dotenv>=1.0.0           # load OPENROUTER_API_KEY from .env
 
 # --- Data / numerics ---
-numpy>=1.26.0
+numpy>=1.26.0,<2             # onnxruntime 1.17.1 was built against numpy 1
 pandas>=2.1.0                  # conn.execute(...).get_as_df()
 
 # --- Loaders (generic ingest) ---
@@ -41,11 +40,3 @@ uvicorn[standard]>=0.29.0
 tqdm>=4.66.0                  # ingest progress bars
 slowapi>=0.1.9                 # FastAPI rate limiting (see api.py hardening)
 requests>=2.31.0              # scripts/ingest_github.py live PR connector
-
-# --- Agent interface (MCP) ---
-# Model Context Protocol server SDK. Exposes the retrieval engine to IDE agents
-# (Cursor, Claude Desktop) as typed semantic tools, mounted at /mcp. Optional:
-# api.py boots without it, just without the /mcp surface.
-# ponytail: pinned <2. mcp 2.x renamed FastMCP to MCPServer and is_available()
-# goes False, so /mcp silently stops mounting. Port mcp_server.py to unpin.
-mcp>=1.2.0,<2

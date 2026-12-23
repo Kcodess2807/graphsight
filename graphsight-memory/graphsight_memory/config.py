@@ -47,32 +47,6 @@ CORS_ORIGINS = [
     o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
 ] or ["*"]
 
-# MCP (Model Context Protocol) server — exposes the retrieval engine to IDE
-# agents (Cursor, Claude Desktop) as typed, read-only semantic tools, never raw
-# Cypher. Mounted as an ASGI sub-app on the FastAPI instance. Disable by setting
-# GRAPHSIGHT_MCP_ENABLED=0. The knobs below bound each tool's payload/cost so an
-# agent can't walk the whole graph or dump every document in one call.
-MCP_ENABLED = _env("MCP_ENABLED", "1") not in ("0", "false", "False")
-MCP_MOUNT_PATH = _env("MCP_MOUNT_PATH", "/mcp")
-MCP_MAX_HOPS = 4       # trace_impact depth ceiling
-MCP_MAX_IMPACT = 50  # blast-radius payload cap
-MCP_MAX_CANDIDATES = 10  # find_entity cap
-MCP_CITATIONS_PER_NODE = 2
-MCP_SNIPPET_CHARS = 280
-# Impact-trace fan-out. Unlike the RAG graph arm (small K, aggressive hub
-# suppression for latency), an impact query WANTS the full neighborhood of the
-# entity asked about. So the seed is expanded with a generous degree cap + wider
-# K; deeper hops keep the normal MAX_DEGREE so a *downstream* super-hub still
-# can't explode the traversal. MCP_MAX_IMPACT bounds the final payload regardless.
-MCP_NEIGHBOR_K = 25
-MCP_SEED_MAX_DEGREE = 200
-# Floor for the semantic fallback when auto-resolving a seed name: below this
-# cosine similarity, treat the name as unresolved (tell the agent to use
-# find_entity) rather than tracing a spurious weak match.
-# write tools (remember, forget) only exist when this is set; every call must pass it
-MCP_WRITE_TOKEN = _env("MCP_WRITE_TOKEN") or None
-MCP_RESOLVE_MIN_SIM = 0.40
-
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
@@ -111,7 +85,6 @@ SEMANTIC_QUERY_MARKERS = (
 )
 
 TOP_K_VECTOR = 10
-TOP_K_GRAPH = 10
 
 GRAPH_SEED_TOP_N = 3
 GRAPH_SEED_MIN_SIM = 0.35

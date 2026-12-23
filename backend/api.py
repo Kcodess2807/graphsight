@@ -3,24 +3,26 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import logging
 import os
 import re
+import shutil
+import tempfile
 import threading
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 from graphsight_memory import config
 from graphsight_memory.db import GraphClosed, TraceDB
@@ -33,22 +35,58 @@ from graphsight_memory.router import TraceRouter, shutdown_embed_executor
 from graphsight_memory.integrations.langchain import format_page_content
 
 from cache import LRUCache
-import mcp_server
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("graphsight.api")
 
-limiter = Limiter(key_func=get_remote_address)
+
+def _client_ip(request: Request) -> str:
+    # Behind a proxy every visitor has the proxy's address, so they'd share one limit.
+    # The header can be faked, which is why answers also have ANSWERS_PER_HOUR.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "unknown")
+
+
+limiter = Limiter(key_func=_client_ip)
 LLM_RATE_LIMIT = "10/minute"   # the answer endpoints call a billed model
 # OpenRouter reserves credit for the cap; without one it is the model's full output size
 ANSWER_MAX_TOKENS = 1000
+ANSWERS_PER_HOUR = "300/hour"  # everyone together, whatever address they claim
 
 _state: dict = {}
 
 
-# read live, so the MCP tools follow a graph switch
-def _mcp_tenant() -> "mcp_server.Tenant":
-    return mcp_server.Tenant(router=_state["router"], db=_state["db"])
+# ---- visitors: each one on /demo gets a graph of their own ---------------------
+MAX_VISITORS = 100            # about 12 MB each; the one idle longest goes first
+VISITOR_DB_BYTES = 2 ** 28
+_visitors: OrderedDict[str, TraceDB] = OrderedDict()
+_visitors_lock = threading.Lock()
+_VISITOR_RE = re.compile(r"[0-9a-f-]{36}")
+
+
+def _db(request: Request) -> TraceDB:
+    """The visitor's own graph, or the configured one when no visitor is named."""
+    visitor = request.headers.get("x-graph-visitor")
+    if not visitor:
+        return _state["db"]
+    with _visitors_lock:
+        if visitor not in _visitors:
+            raise HTTPException(status_code=410, detail="This graph has expired. Read the repository again.")
+        _visitors.move_to_end(visitor)
+        return _visitors[visitor]
+
+
+def _visitor(request: Request) -> str:
+    visitor = request.headers.get("x-graph-visitor", "")
+    if not _VISITOR_RE.fullmatch(visitor):
+        raise HTTPException(status_code=422, detail="Reload the page and try again.")
+    return visitor
+
+
+def _drop(db: TraceDB) -> None:
+    db.close()  # waits for the visitor's running queries
+    for f in Path(db.db_path).parent.glob(Path(db.db_path).name + "*"):
+        f.unlink(missing_ok=True)
 
 
 @asynccontextmanager
@@ -58,7 +96,6 @@ async def lifespan(app: FastAPI):
     db = TraceDB(config.DB_PATH)
     db.init_schema()
     _state["db"] = db
-    _state["db_path"] = str(config.DB_PATH)
     _state["router"] = TraceRouter(db)
 
     # Cold-boot warmup: pull model weights into RAM and spin up the embed-executor
@@ -70,28 +107,19 @@ async def lifespan(app: FastAPI):
     except Exception as exc:  # noqa: BLE001 — warmup is best-effort
         logger.warning("Router warmup skipped (%s).", exc)
 
-    mcp_server.set_tenant_provider(_mcp_tenant)
-
+    _state["visitor_dir"] = Path(tempfile.mkdtemp(prefix="graphsight-"))
     logger.info("Graphsight Studio API ready (db=%s)", config.DB_PATH)
     try:
-        # session_lifespan drives FastMCP's Streamable-HTTP session manager for
-        # the mounted /mcp sub-app (a no-op when the MCP SDK isn't installed).
-        async with mcp_server.session_lifespan():
-            yield
+        yield
     finally:
         # ---- graceful shutdown ------------------------------------------------
-        # Close BOTH the original and the currently-active DB: a graph hot-swap
-        # replaces _state["db"] with a new TraceDB, so the active one would
-        # otherwise leak its pooled connections. close() drains every leased
-        # connection and lets LadybugDB flush its WAL to disk (idempotent, so
-        # closing an already-swapped-out handle is a safe no-op).
-        for handle in {db, _state.get("db")}:  # set dedupes when no swap happened
-            if handle is None:
-                continue
+        for handle in [db, *_visitors.values()]:
             try:
                 handle.close()
             except Exception as exc:  # noqa: BLE001
                 logger.warning("DB close failed during shutdown: %s", exc)
+        _visitors.clear()
+        shutil.rmtree(_state["visitor_dir"], ignore_errors=True)
         # Join the embed executor's worker threads (let in-flight encodes finish).
         try:
             shutdown_embed_executor(wait=True)
@@ -109,10 +137,10 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 @app.exception_handler(GraphClosed)
-async def _graph_switching(_request: Request, _exc: GraphClosed) -> JSONResponse:
-    # only during the moment a graph is swapped for a rebuilt copy of itself
+async def _graph_closed(_request: Request, _exc: GraphClosed) -> JSONResponse:
+    # only in the moment a visitor's graph is replaced or expires
     return JSONResponse(status_code=503, headers={"Retry-After": "1"},
-                        content={"detail": "The graph is being switched. Try again in a moment."})
+                        content={"detail": "This graph is being replaced. Try again in a moment."})
 
 app.add_middleware(
     CORSMiddleware,
@@ -121,31 +149,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Agent-facing MCP surface (Cursor / Claude Desktop) mounted as a Streamable-HTTP
-# sub-app. Semantic tools only — no raw Cypher. The parent app's CORS middleware
-# wraps it; the session manager is driven from the lifespan above. Skipped cleanly
-# when disabled or the SDK is absent, so the core API is never affected.
-if config.MCP_ENABLED and mcp_server.is_available():
-    app.mount(config.MCP_MOUNT_PATH, mcp_server.build_app())
-    logger.info("MCP server mounted at %s (tools: trace_impact, search_context, "
-                "find_entity)", config.MCP_MOUNT_PATH)
-elif config.MCP_ENABLED:
-    logger.info("MCP enabled but SDK not installed; /mcp surface unavailable.")
-
-
 class TraceRequest(BaseModel):
-    query: str
-    top_k: int | None = None
+    query: str = Field(max_length=2000)
+    top_k: int | None = Field(None, ge=1, le=50)
 
 
 class SubgraphRequest(BaseModel):
-    node_ids: list[str]
+    node_ids: list[str] = Field(max_length=500)
 
 
 @app.post("/api/trace")
-async def trace(req: TraceRequest) -> dict:
+async def trace(request: Request, req: TraceRequest) -> dict:
     """Run the router and return the full trace for visualization."""
-    router = _state["router"]
+    router = copy.copy(_state["router"])  # shares the loaded models, reads this visitor's graph
+    router.db = _db(request)
     # aroute offloads the blocking hybrid retrieval (DB pool + embed pool) off
     # the event loop, so concurrent requests no longer serialize on one thread.
     response = await router.aroute(req.query, top_k=req.top_k or config.TOP_K_VECTOR)
@@ -154,100 +171,23 @@ async def trace(req: TraceRequest) -> dict:
     for node, result in zip(response.results, payload["results"]):
         result["page_content"] = format_page_content(node)
     payload["context"] = router.build_context(response.results, response.facts, response.dates)
+    _ISSUED.set(payload["context"].strip(), True)
     return payload
 
 
 @app.post("/api/subgraph")
-async def subgraph(
-    req: SubgraphRequest,
-) -> dict:
+async def subgraph(request: Request, req: SubgraphRequest) -> dict:
     """Requested nodes plus their 1-hop neighbors and edges."""
-    db = _state["db"]
+    db = _db(request)
     # blocking DB read -> offload so the loop stays free under concurrency
     return await asyncio.to_thread(db.subgraph, req.node_ids)
-
-
-# swap the active .lbug without restarting; router models stay warm
-def _graphs_dir() -> Path:
-    return Path(__file__).resolve().parent / "graphs"
-
-
-def _graph_label(path: Path) -> str:
-    stem = path.stem
-    if path.resolve() == config.DB_PATH.resolve():
-        return f"{stem} (default)"
-    return stem.replace("__", "/")  # pallets__flask -> pallets/flask
-
-
-def discover_graphs() -> list[Path]:
-    """Selectable .lbug files: the configured default plus graphs/*."""
-    paths: list[Path] = []
-    if config.DB_PATH.exists():
-        paths.append(config.DB_PATH)
-    gdir = _graphs_dir()
-    if gdir.exists():
-        paths.extend(sorted(gdir.glob("*.lbug")))
-    seen: set[Path] = set()
-    out: list[Path] = []
-    for p in paths:
-        rp = p.resolve()
-        if rp not in seen:
-            seen.add(rp)
-            out.append(p)
-    return out
-
-
-class SwitchGraphRequest(BaseModel):
-    id: str  # the graph's file name
-
-
-@app.get("/api/graphs")
-def list_graphs() -> dict:
-    active = _state.get("db_path")
-    active_rp = Path(active).resolve() if active else None
-    graphs = [
-        {
-            "id": p.name,
-            "label": _graph_label(p),
-            "active": active_rp is not None and p.resolve() == active_rp,
-        }
-        for p in discover_graphs()
-    ]
-    return {"graphs": graphs, "active": Path(active).name if active else None}
-
-
-def _activate(target: Path) -> dict:
-    """Make target the graph every endpoint and MCP tool reads; models stay warm."""
-    old = _state.get("db")
-    new_db = TraceDB(target)
-    new_db.init_schema()
-    _state["db"] = new_db
-    _state["db_path"] = str(target)
-    _state["router"].db = new_db
-    # Publish first, then close: queries already running on the old graph pinned it,
-    # so close() waits for them while new queries go to the new graph.
-    if old is not None and old is not new_db:
-        try:
-            old.close()
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("closing previous graph failed: %s", exc)
-    logger.info("Switched active graph -> %s", target)
-    return {"active": target.name, "label": _graph_label(target), "nodes": new_db.count_nodes()}
-
-
-@app.post("/api/graphs/switch")
-def switch_graph(req: SwitchGraphRequest) -> dict:
-    """Hot-swap the active graph; id must be one of the discovered files."""
-    target = next((p for p in discover_graphs() if p.name == req.id), None)
-    if target is None:
-        raise HTTPException(status_code=404, detail=f"unknown graph: {req.id}")
-    return _activate(target)
 
 
 # ---- the website's /demo page: ingest a repo, then teach it facts -------------
 _REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9_.-]{1,100}")
 _SNAPSHOTS = Path(__file__).resolve().parent / "eval" / "corpus"
-_DEMO_LOCK = threading.Lock()  # one ingest or memory write at a time
+_BUILD_LOCK = threading.Lock()  # one build at a time
+_built: dict[str, dict] = {}   # snapshots already built here: the next visitor gets a copy
 
 
 class IngestRequest(BaseModel):
@@ -311,7 +251,8 @@ def demo_snapshots() -> dict:
 @app.post("/api/demo/ingest")
 @limiter.limit("20/hour")
 def demo_ingest(request: Request, req: IngestRequest) -> dict:
-    """Build a graph from one repository and make it the active one."""
+    """Build a graph from one repository, for this visitor only."""
+    visitor = _visitor(request)
     repo = req.repo.strip().removeprefix("https://github.com/").strip("/")
     if not _REPO_RE.fullmatch(repo):
         raise HTTPException(status_code=422, detail="Write the repository as owner/name.")
@@ -339,45 +280,46 @@ def demo_ingest(request: Request, req: IngestRequest) -> dict:
             raise HTTPException(status_code=404, detail=f"{repo} has no merged PRs or issues to read.")
     fetched = time.perf_counter() - t0
 
-    # a file of its own, so the graphs that were already here are never touched
-    target = _graphs_dir() / ("demo__" + re.sub(r"[^a-z0-9_]+", "-", repo.lower().replace("/", "__")) + ".lbug")
-    # Built beside the live file: not *.lbug, so it's never listed or selectable mid-build.
-    # Reloading the repo on screen used to close it first, so every request failed for
-    # the whole build, and a failed build left the API on a closed, deleted store.
-    staging = target.with_name(target.name + ".next")
-    with _DEMO_LOCK:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        staging.unlink(missing_ok=True)
-        db = TraceDB(staging)
-        try:
-            db.init_schema()
-            stats = GitHubGraphBuilder(db, _state["router"].embed_query, repo).build(
-                pulls=snapshot.get("pulls", ()), issues=snapshot.get("issues", ()),
-                commits=snapshot.get("commits", ()))
-            db.build_vector_index()
-        finally:
-            db.close()
-        active = _state.get("db_path")
-        if active and Path(active).resolve() == target.resolve():
-            # waits for running queries; only the move and reopen below return 503s
-            _state["db"].close()
-        for stale in target.parent.glob(target.name + "*"):
-            if stale != staging:
+    target = _state["visitor_dir"] / f"{visitor}-{time.time_ns()}.lbug"
+    template = _state["visitor_dir"] / (repo.replace("/", "__") + ".built")
+    with _BUILD_LOCK:
+        done = _built.get(repo) if req.snapshot else None
+        if done is None:
+            built = template if req.snapshot else target
+            for stale in built.parent.glob(built.name + "*"):  # left by a build that failed
                 stale.unlink()
-        staging.replace(target)
-        _activate(target)
-    return {
-        "repo": repo, "source": "snapshot" if req.snapshot else "github",
-        "records": {k: len(snapshot.get(k, ())) for k in ("pulls", "issues", "commits")},
-        "nodes": stats.nodes, "edges": stats.edges, "by_relation": dict(stats.by_relation),
-        "fetch_seconds": round(fetched, 1),
-        "build_seconds": round(time.perf_counter() - t0 - fetched, 1),
-        "example": _examples(snapshot),
-    }
+            with TraceDB(built, max_bytes=VISITOR_DB_BYTES) as db:
+                db.init_schema()
+                stats = GitHubGraphBuilder(db, _state["router"].embed_query, repo).build(
+                    pulls=snapshot.get("pulls", ()), issues=snapshot.get("issues", ()),
+                    commits=snapshot.get("commits", ()))
+                db.build_vector_index()
+            done = {
+                "repo": repo, "source": "snapshot" if req.snapshot else "github",
+                "records": {k: len(snapshot.get(k, ())) for k in ("pulls", "issues", "commits")},
+                "nodes": stats.nodes, "edges": stats.edges, "by_relation": dict(stats.by_relation),
+                "example": _examples(snapshot),
+            }
+            if req.snapshot:
+                _built[repo] = done
+        if req.snapshot:
+            shutil.copyfile(template, target)
+
+    mine = TraceDB(target, max_bytes=VISITOR_DB_BYTES)
+    with _visitors_lock:
+        gone = [_visitors.pop(visitor)] if visitor in _visitors else []
+        _visitors[visitor] = mine
+        while len(_visitors) > MAX_VISITORS:
+            gone.append(_visitors.popitem(last=False)[1])
+    for old in gone:
+        _drop(old)
+    return {**done, "fetch_seconds": round(fetched, 1),
+            "build_seconds": round(time.perf_counter() - t0 - fetched, 1)}
 
 
-def _demo_memory() -> AgentMemory:
-    return AgentMemory(_state["db"], _state["router"].embed_query)
+def _demo_memory(request: Request) -> AgentMemory:
+    _visitor(request)  # a fact goes in a visitor's graph, never the shared one
+    return AgentMemory(_db(request), _state["router"].embed_query)
 
 
 def _demo_relation(raw: str) -> str:
@@ -419,17 +361,15 @@ def demo_remember(request: Request, req: FactRequest) -> dict:
     """Store SUBJECT RELATION OBJECT as a fact the agent was told."""
     if not req.object.strip():
         raise HTTPException(status_code=422, detail="Say what the subject is related to.")
-    with _DEMO_LOCK:
-        return _demo_memory().remember(req.subject, _demo_relation(req.relation), req.object,
-                                       source=req.source.strip() or "demo", replace=req.replace)
+    return _demo_memory(request).remember(req.subject, _demo_relation(req.relation), req.object,
+                                          source=req.source.strip() or "demo", replace=req.replace)
 
 
 @app.post("/api/demo/retract")
 @limiter.limit("60/hour")
 def demo_retract(request: Request, req: FactRequest) -> dict:
     """End every live fact of this relation on the subject."""
-    with _DEMO_LOCK:
-        return {"ended": _demo_memory().retract(req.subject, _demo_relation(req.relation))}
+    return {"ended": _demo_memory(request).retract(req.subject, _demo_relation(req.relation))}
 
 
 # per-entity-type question templates
@@ -446,11 +386,9 @@ _SUGGESTION_DEFAULT = "What is related to {label}?"
 
 
 @app.get("/api/suggestions")
-def suggestions(
-    limit: int = 5,
-) -> dict:
+def suggestions(request: Request, limit: int = Query(5, ge=1, le=20)) -> dict:
     """Example questions built from the active graph's hub entities."""
-    db = _state["db"]
+    db = _db(request)
     try:
         hubs = db.top_entities(limit=limit * 4)  # over-fetch, then diversify
     except Exception as exc:  # noqa: BLE001
@@ -489,12 +427,15 @@ def suggestions(
 
 
 class AnswerRequest(BaseModel):
-    query: str
-    context: str
+    query: str = Field(max_length=2000)
+    context: str = Field(max_length=200_000)
 
 
 # bounded LRU shared by the blocking and streaming answer endpoints below
 _ANSWER_CACHE: LRUCache[str, str] = LRUCache(capacity=512)
+# contexts /api/trace returned. Only these get answered, or anyone could send the model any text.
+_ISSUED: LRUCache[str, bool] = LRUCache(capacity=2000)
+_NO_ANSWER = "The answer couldn’t be written. The facts below are what was found. Try again in a minute."
 
 
 def _answer_key(query: str, context: str) -> str:
@@ -524,77 +465,62 @@ def _answer_client():
     return client
 
 
+def _complete(req: AnswerRequest, stream: bool):
+    """Ask the model. A refusal becomes a plain 503: the provider's message names our balance."""
+    context = req.context.strip()
+    if _ISSUED.get(context) is None:
+        raise HTTPException(status_code=409, detail="Ask the question again to get an answer.")
+    try:
+        return _answer_client().chat.completions.create(
+            model=config.OPENROUTER_MODEL,
+            messages=[{"role": "user", "content": _answer_prompt(req.query, context)}],
+            temperature=0,
+            max_tokens=ANSWER_MAX_TOKENS,
+            stream=stream,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("answer failed: %s", exc)
+        raise HTTPException(status_code=503, detail=_NO_ANSWER) from None
+
+
 @app.post("/api/answer")
 @limiter.limit(LLM_RATE_LIMIT)
-def answer(
-    request: Request,  # required by slowapi to read the rate-limit key
-    req: AnswerRequest,
-) -> dict:
+@limiter.limit(ANSWERS_PER_HOUR, key_func=lambda: "everyone")
+def answer(request: Request, req: AnswerRequest) -> dict:
     """Plain-language answer grounded in the retrieved context, cached per (query, context)."""
     key = _answer_key(req.query, req.context)
     cached = _ANSWER_CACHE.get(key)
     if cached is not None:
         return {"answer": cached, "cached": True}
-    context = (req.context or "").strip()
-    if not context:
-        return {"answer": "No supporting context was retrieved for this query.",
-                "cached": False}
-    try:
-        resp = _answer_client().chat.completions.create(
-            model=config.OPENROUTER_MODEL,
-            messages=[{"role": "user", "content": _answer_prompt(req.query, context)}],
-            temperature=0,
-            max_tokens=ANSWER_MAX_TOKENS,
-        )
-        text = (resp.choices[0].message.content or "").strip()
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("answer failed: %s", exc)
-        return {"answer": "", "cached": False, "error": str(exc)}
+    text = (_complete(req, stream=False).choices[0].message.content or "").strip()
     _ANSWER_CACHE.set(key, text)
     return {"answer": text, "cached": False}
 
 
 @app.post("/api/answer/stream")
 @limiter.limit(LLM_RATE_LIMIT)
-def answer_stream(
-    request: Request,  # required by slowapi to read the rate-limit key
-    req: AnswerRequest,
-) -> StreamingResponse:
+@limiter.limit(ANSWERS_PER_HOUR, key_func=lambda: "everyone")
+def answer_stream(request: Request, req: AnswerRequest) -> StreamingResponse:
     """Same answer as /api/answer, streamed token-by-token as plain UTF-8 chunks."""
+    key = _answer_key(req.query, req.context)
+    cached = _ANSWER_CACHE.get(key)
+    chunks = None if cached is not None else _complete(req, stream=True)
 
     def gen():
-        key = _answer_key(req.query, req.context)
-        cached = _ANSWER_CACHE.get(key)
-        if cached is not None:
+        if chunks is None:
             yield cached
-            return
-        context = (req.context or "").strip()
-        if not context:
-            yield "No supporting context was retrieved for this query."
             return
         parts: list[str] = []
         try:
-            stream = _answer_client().chat.completions.create(
-                model=config.OPENROUTER_MODEL,
-                messages=[{"role": "user", "content": _answer_prompt(req.query, context)}],
-                temperature=0,
-                max_tokens=ANSWER_MAX_TOKENS,
-                stream=True,
-            )
-            for chunk in stream:
-                # guard every level; providers differ
-                delta = ""
-                try:
-                    delta = chunk.choices[0].delta.content or ""
-                except (AttributeError, IndexError):
-                    delta = ""
+            for chunk in chunks:
+                delta = (chunk.choices[0].delta.content or "") if chunk.choices else ""
                 if delta:
                     parts.append(delta)
                     yield delta
         except Exception as exc:  # noqa: BLE001
             logger.warning("answer stream failed: %s", exc)
             if not parts:
-                yield "The answer couldn’t be written. The facts below are what was found. Try again in a minute."
+                yield _NO_ANSWER
             return
         full = "".join(parts).strip()
         if full:

@@ -73,10 +73,10 @@ flowchart TB
 | **Storage** | **LadybugDB** (embedded, Kùzu-lineage) | Single-file hybrid vector + graph store, native HNSW |
 | **LLM, router intent** | **Groq** · `qwen/qwen3.8-27b` | Query intent classification; falls back to OpenRouter when unset |
 | **LLM, generation** | **OpenRouter** · `anthropic/claude-haiku-5.5` | Grounded answers + node summaries |
-| **API** | **FastAPI** + Uvicorn | trace · subgraph · answer · graphs |
+| **API** | **FastAPI** + Uvicorn | trace · subgraph · answer · demo |
 | **Concurrency** | read connection pool + bounded embed pool | parallel graph/vector reads; embeds off request threads |
 | **Frontend** | **Vite + React 18 + ReactFlow** · Tailwind | Graphsight Studio |
-| **Agent interface** | **MCP** SDK | Typed semantic tools at `/mcp` |
+| **Agent interface** | **MCP** SDK | `graphsight-mcp`, in the engine package |
 
 ### Data model
 
@@ -122,7 +122,7 @@ populate real timestamps and relations.
 
 ```
 backend/
-├── api.py                  # FastAPI app + lifespan (warmup, pools, MCP mount)
+├── api.py                  # FastAPI app + lifespan (warmup, pools, one graph per visitor)
 graphsight-memory/graphsight_memory/   # the engine, its own package
 │   ├── api.py              # Memory: sync_github, remember, retract, forget, learn, recall
 │   ├── embed.py            # MiniLM on ONNX (fastembed)
@@ -140,6 +140,7 @@ graphsight-memory/graphsight_memory/   # the engine, its own package
 └── tests/
     ├── test_recency.py · test_router_scoring.py · test_github_graph.py   # scoring, no DB
     ├── test_db_integration.py           # real .lbug: DDL, migration, MERGE semantics
+    ├── test_api.py                      # visitors are kept apart, answers can't be abused
     └── test_ingest_github_wiring.py     # the live path reaches the builder
 
 frontend/                   # Vite + React 18, landing + Graphsight Studio
@@ -224,8 +225,7 @@ hold.
 
 **Test suite.** Scoring logic runs against a fake store (no driver, no model
 download); `test_db_integration.py` runs the real DDL, migration and `MERGE ... ON MATCH`
-clauses through LadybugDB. CI installs the engine package plus `pytest` and `tqdm` (no torch),
-so the whole job finishes in seconds.
+clauses through LadybugDB. CI needs no torch and downloads no model.
 
 ## Graphsight Studio
 
@@ -244,9 +244,9 @@ can see what changed between them.
 
 ### The engine (local, single-tenant)
 
-> **The engine needs Python 3.12 or newer.** On 3.11, LadybugDB 0.18.3 loaded the VECTOR
-> extension fine but `CREATE_VECTOR_INDEX` dies with `RuntimeError: Caught an unknown
-> exception!`, so ingestion fails at the index build. Verified working on 3.12.3 and 3.13.7.
+> **The Studio's backend needs Python 3.12.** `requirements.txt` pins an onnxruntime that has no
+> wheels for 3.13 or later. The engine on its own needs 3.12 or newer: on 3.11, LadybugDB loads
+> the vector extension but can't build the index.
 > (The `graphsight` and `graphsight-langgraph` packages are unaffected, they never touch
 > LadybugDB and support 3.10+.)
 >
@@ -279,6 +279,8 @@ python scripts/ingest_github.py --repo pallets/click --issues 50 --commits 50 --
 #   GITHUB_TOKEN in .env raises the rate limit from 60/hr to 5000/hr.
 
 # serve (AFTER ingest: single-writer DB lock, single worker)
+# ingest.py writes memory.lbug, which is the default. A GitHub repo gets its own file:
+$env:GRAPHSIGHT_DB_PATH = "graphs/pallets__click.lbug"
 uvicorn api:app --reload --port 8000           # docs at /docs
 
 # frontend, in a second shell
@@ -287,29 +289,30 @@ cd ../frontend; npm install; npm run dev
 #   http://localhost:5173/studio   -> Graphsight Studio
 ```
 
-## Multi-tenant mode
-
-Not on `main`. It lives on the
-[`saas-control-plane`](https://github.com/Kcodess2807/graphsight/tree/saas-control-plane) branch:
-per-org isolated graphs, compiled by a Celery pipeline (GitHub → NLP → Postgres → compile → S3)
-and atomically swapped onto serving pods. Parked until there is a first tenant; its heavy pipeline
-steps were still stubs when it was moved off `main`.
-
 ## API surface
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/trace` | Hybrid retrieval → results + `trace_log` |
 | `POST /api/subgraph` | Nodes + 1-hop neighbours + edges for the canvas |
-| `POST /api/answer` | Streamed, grounded answer with citations |
-| `GET/POST /api/graphs` · `/switch` | List and hot-swap the active `.lbug` |
-| `POST /api/summarize` | One-sentence node summary (server-cached) |
-| `/mcp` | MCP over HTTP: `trace_impact` · `search_context` · `find_entity`. `remember` and `forget` exist only when `GRAPHSIGHT_MCP_WRITE_TOKEN` is set |
+| `POST /api/answer` · `/api/answer/stream` | A short answer from a context `/api/trace` returned, whole or streamed |
+| `GET /api/suggestions` | Example questions for the current graph |
+| `GET /api/demo/snapshots` · `/agent-trace` | Repos that load with no network, and a traced sample agent |
+| `POST /api/demo/ingest` · `/remember` · `/retract` | Load a repo and teach it facts, for one visitor |
+| `GET /api/health` | Status and node count |
+
+The `/demo` page sends an `X-Graph-Visitor` id, and each visitor gets a graph of their own. The 100
+most recent are kept, until the server restarts. Without the header, requests read the graph in
+`GRAPHSIGHT_DB_PATH`, which the API never writes facts to.
+
+Answers call a billed model, so the API answers only from a context it wrote itself, caps the length,
+and allows 300 an hour across everyone. Set a spending limit on the OpenRouter key as well.
+
+Agents connect through `graphsight-mcp`, not this API. See the [README](../README.md).
 
 ## Known gaps
 
 Single-writer LadybugDB lock (the API must start *after* ingest; single worker). In-memory
-rate-limit counters, so a single worker. Retrieval *quality* is unmeasured. The
-engine's correctness and performance are verified, but every automated test stubs the embedder,
-so vector relevance itself has no regression coverage. And the accuracy ceiling in
+rate-limit counters, so a single worker. Every automated test stubs
+the embedder, so a drop in vector relevance would only show up in an evaluation run. And the accuracy ceiling in
 [the evaluation](../backend/eval/README.md).
