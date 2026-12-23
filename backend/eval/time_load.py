@@ -61,7 +61,8 @@ def load_questions(name: str) -> list[str]:
         ]
         tasks_path = jsonl_path
     elif json_path.is_file():
-        tasks = json.loads(json_path.read_text(encoding="utf-8"))
+        task_data = json.loads(json_path.read_text(encoding="utf-8"))
+        tasks = task_data.get("tasks", []) if isinstance(task_data, dict) else task_data
         tasks_path = json_path
     else:
         expected = f"{jsonl_path.name} or {json_path.name}"
