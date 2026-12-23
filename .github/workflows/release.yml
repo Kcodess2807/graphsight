@@ -18,9 +18,9 @@ jobs:
       id-token: write # OIDC for PyPI trusted publishing
       contents: write # the GitHub release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: run tests first
@@ -31,7 +31,7 @@ jobs:
           pip install -e ./graphsight-memory
           pytest graphsight-memory/tests -q
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
