@@ -13,11 +13,12 @@ import {
   Pause,
   Play,
   Route,
+  Star,
   Terminal,
   Zap,
 } from "lucide-react";
 import { LogoMark } from "@/components/Wordmark";
-import { cn } from "@/lib/utils";
+import { cn, ON_THIS_MACHINE } from "@/lib/utils";
 import { FALLBACK_EMAIL, joinWaitlist, type WaitlistError } from "@/lib/waitlist";
 import { BTN_PRIMARY, CARD, EMERALD, LIME, Reveal, SectionHead } from "./_shared";
 import { Cost } from "./Cost";
@@ -716,6 +717,37 @@ function Install() {
 
 /* ═══════════════════════ page ════════════════════════════════════ */
 
+function StarLink() {
+  const [stars, setStars] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (ON_THIS_MACHINE) return;
+    // without a count the button still works, so a failure needs no message
+    fetch("https://api.github.com/repos/Kcodess2807/graphsight")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => typeof d?.stargazers_count === "number" && setStars(d.stargazers_count))
+      .catch(() => {});
+  }, []);
+
+  return (
+    <a
+      href="https://github.com/Kcodess2807/graphsight"
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Star on GitHub${stars === null ? "" : `, ${stars} so far`}`}
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border max-[359px]:hidden border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#131316] transition-colors duration-150 hover:border-[#131316]"
+    >
+      <Star aria-hidden="true" className="h-4 w-4 fill-[#C8F169]" strokeWidth={2} />
+      <span className="max-[399px]:hidden">Star</span>
+      {stars !== null && (
+        <span className="border-zinc-300 tabular-nums min-[400px]:border-l min-[400px]:pl-1.5">
+          {Intl.NumberFormat("en", { notation: "compact" }).format(stars)}
+        </span>
+      )}
+    </a>
+  );
+}
+
 export function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -749,7 +781,7 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <Link
               to="/demo"
-              className="whitespace-nowrap rounded-lg px-3 max-[359px]:hidden py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
+              className="whitespace-nowrap rounded-lg px-3 max-[479px]:hidden py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
             >
               Try it
             </Link>
@@ -767,6 +799,7 @@ export function LandingPage() {
             >
               PyPI
             </a>
+            <StarLink />
             <a
               href="#install"
               className={cn(BTN_PRIMARY, "whitespace-nowrap px-4 py-2 text-sm shadow-[2px_3px_0_0_#C8F169]")}

@@ -4,7 +4,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, ON_THIS_MACHINE } from "@/lib/utils";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { CARD } from "@/components/landing/_shared";
 import { LogoMark } from "@/components/Wordmark";
@@ -109,8 +109,6 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
 }
 
 /* ── the page ── */
-
-const ON_THIS_MACHINE = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
 export function DemoPage() {
   usePageTitle("Try it");
