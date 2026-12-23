@@ -1,0 +1,5 @@
+# likely mistakes only, no style rules: E9 syntax, F unused or undefined names, B common bugs
+target-version = "py310"
+
+[lint]
+select = ["E9", "F", "B"]

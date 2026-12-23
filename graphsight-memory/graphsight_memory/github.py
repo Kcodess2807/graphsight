@@ -177,7 +177,7 @@ def attach_pr_details(repo: str, prs: list[dict], token: str | None, *,
             batches = [todo[i:i + _BATCH] for i in range(0, len(todo), _BATCH)]
             todo = [pr for left in pool.map(lambda b: _batch_details(repo, b, token), batches)
                     for pr in left]
-        for pr, fut in [(pr, pool.submit(fetch_one, pr)) for pr in todo]:
+        for fut in [pool.submit(fetch_one, pr) for pr in todo]:
             try:
                 fut.result()
             except Exception as exc:  # noqa: BLE001 — one bad PR isn't fatal

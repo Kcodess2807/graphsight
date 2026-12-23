@@ -663,10 +663,10 @@ class TraceDB:
             return {}
         # both directions, each tagged, so "PR BLOCKED_BY Issue" can't be read backwards
         ret = (
-            f"WHERE a.id IN $ids AND r.ended = 0 "
-            f"RETURN a.id AS from_id, b.id AS to_id, b.label AS label, "
-            f"b.type AS type, b.ts AS ts, r.confidence AS confidence, "
-            f"r.relation AS relation, r.origin AS origin, r.source AS source, "
+            "WHERE a.id IN $ids AND r.ended = 0 "
+            "RETURN a.id AS from_id, b.id AS to_id, b.label AS label, "
+            "b.type AS type, b.ts AS ts, r.confidence AS confidence, "
+            "r.relation AS relation, r.origin AS origin, r.source AS source, "
         )
         node, rel = config.NODE_TABLE, config.REL_TABLE
         rows = self._fetch(

@@ -31,7 +31,9 @@ git clone https://github.com/Kcodess2807/graphsight && cd graphsight
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 
 pip install -e ./graphsight -e ./graphsight-langgraph -e ./graphsight-memory
-pip install pytest langgraph tqdm fastapi slowapi httpx openai
+pip install pytest langgraph tqdm fastapi slowapi httpx openai ruff==0.17.8
+
+ruff check .          # likely mistakes only; add --fix to let it repair the simple ones
 
 pytest -q graphsight/tests graphsight-langgraph/tests
 pytest -q graphsight-memory/tests
@@ -45,6 +47,25 @@ The Studio needs the backend running too, on Python 3.12:
 [Running the engine locally](docs/ARCHITECTURE.md#running-the-engine-locally).
 
 CI runs the same commands on every pull request.
+
+## My check failed, what now?
+
+On your first pull request, the checks start once a maintainer approves them. If one turns red:
+
+1. Click **Details** next to it, and read the first error in the log.
+2. Run that command on your machine:
+
+   | Check | Run it yourself |
+   |---|---|
+   | `lint` | `ruff check .` |
+   | `python-tests` | `pytest -q graphsight/tests graphsight-langgraph/tests` |
+   | `engine-tests` | the `graphsight-memory` and `backend` commands above |
+   | `frontend-build` | `cd frontend && npm ci && npm run build` |
+
+3. Fix it and push to the same branch. The checks run again, and you don't need a new pull request.
+
+`Vercel` is only a website preview. It may ask for permission on a fork, and you can ignore it.
+Stuck? Paste the error in a comment on your pull request and we'll help.
 
 ## Good places to start
 
