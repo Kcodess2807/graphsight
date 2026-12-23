@@ -1,0 +1,1276 @@
+{
+ "recorded": "2026-12-23",
+ "repos": [
+  {
+   "graph": {
+    "repo": "pallets/click",
+    "source": "snapshot",
+    "records": {
+     "pulls": 25,
+     "issues": 25,
+     "commits": 25
+    },
+    "nodes": 173,
+    "edges": 359,
+    "by_relation": {
+     "TOUCHES": 231,
+     "REPORTED": 25,
+     "AUTHORED": 50,
+     "REVIEWED": 23,
+     "RESOLVES": 5,
+     "PART_OF": 25
+    },
+    "example": {
+     "pr": 3877,
+     "title": "Add `Parameter.spec` and deprecate `human_readable_name`",
+     "author": "kdeldycke",
+     "file": "docs/parameters.md"
+    },
+    "fetch_seconds": 0.0,
+    "build_seconds": 7.9
+   },
+   "asked": [
+    {
+     "question": "Who reviewed PR #3905?",
+     "answer": "PR #3905 was reviewed by davidism, according to the graph. It was authored by kdeldycke and touches the issue templates (bug-report.md and config.yml) and CHANGES.md in the click repo. The context does not list any other reviewers for this PR.",
+     "ms": 144,
+     "trace": {
+      "query": "Who reviewed PR #3905?",
+      "facts": [
+       "kdeldycke AUTHORED PR #3905",
+       "davidism REVIEWED PR #3905",
+       "PR #3905 TOUCHES .github/ISSUE_TEMPLATE/bug-report.md",
+       "PR #3905 TOUCHES .github/ISSUE_TEMPLATE/config.yml",
+       "PR #3905 TOUCHES CHANGES.md",
+       "Rowlando13 AUTHORED PR #3908",
+       "PR #3908 TOUCHES CHANGES.md",
+       "PR #3908 TOUCHES pyproject.toml",
+       "PR #3908 TOUCHES uv.lock",
+       "PR #3908 TOUCHES click",
+       "Rowlando13 AUTHORED cf19179",
+       "cf19179 PART_OF click",
+       "Rowlando13 AUTHORED PR #3851",
+       "davidism AUTHORED 57d9ac6",
+       "davidism AUTHORED 4fd4206",
+       "PR #3910 TOUCHES .github/ISSUE_TEMPLATE/bug-report.md",
+       "PR #3910 TOUCHES .github/ISSUE_TEMPLATE/config.yml",
+       "Rowlando13 REPORTED Issue #3907",
+       "Rowlando13 REPORTED Issue #3847",
+       "PR #3911 TOUCHES pyproject.toml",
+       "PR #3909 TOUCHES pyproject.toml",
+       "PR #3866 TOUCHES pyproject.toml",
+       "PR #3866 TOUCHES uv.lock",
+       "57d9ac6 PART_OF click",
+       "4fd4206 PART_OF click",
+       "Rowlando13 AUTHORED PR #3910",
+       "Issue #3907 TOUCHES click",
+       "Issue #3847 TOUCHES click",
+       "Rowlando13 AUTHORED PR #3911",
+       "PR #3911 TOUCHES .github/workflows/nightly.yaml",
+       "PR #3911 TOUCHES .github/workflows/tests.yaml",
+       "PR #3911 TOUCHES docs/contrib.md",
+       "PR #3911 TOUCHES docs/faqs.md",
+       "kdeldycke AUTHORED PR #3909",
+       "PR #3909 TOUCHES .github/workflows/nightly.yaml",
+       "PR #3909 TOUCHES .github/workflows/tests.yaml",
+       "PR #3909 TOUCHES click",
+       "kdeldycke AUTHORED PR #3866",
+       "Rowlando13 REVIEWED PR #3866",
+       "PR #3866 TOUCHES CHANGES.md",
+       "PR #3866 TOUCHES docs/upgrade-guides.md"
+      ],
+      "results": [
+       {
+        "id": "person:kdeldycke",
+        "label": "kdeldycke",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Rowlando13",
+        "label": "Rowlando13",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:davidism",
+        "label": "davidism",
+        "score_total": 0.7224999999999999,
+        "score_vector": 0.0,
+        "score_graph": 0.85,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:uv.lock",
+        "label": "uv.lock",
+        "score_total": 0.68,
+        "score_vector": 0.0,
+        "score_graph": 0.8,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:CHANGES.md",
+        "label": "CHANGES.md",
+        "score_total": 0.68,
+        "score_vector": 0.0,
+        "score_graph": 0.8,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:.github/ISSUE_TEMPLATE/bug-report.md",
+        "label": ".github/ISSUE_TEMPLATE/bug-report.md",
+        "score_total": 0.68,
+        "score_vector": 0.0,
+        "score_graph": 0.8,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    },
+    {
+     "question": "Explain the changes to CliRunner",
+     "answer": "PR #3896, authored by kdeldycke and reviewed by Rowlando13, adds a `context_settings` parameter to `CliRunner.invoke()`. Before this, a test could not set the command's context `color` setting directly, because `invoke()` already uses `color` as its own parameter. Now a test can pass `context_settings` to control both terminal color support and the context's `color` in one call. Other changes to `src/click/testing.py` also appear in PRs #3878, #3905, and #3910, but the context has no descriptions of what those PRs changed.",
+     "ms": 76,
+     "trace": {
+      "query": "Explain the changes to CliRunner",
+      "facts": [
+       "kdeldycke AUTHORED PR #3896",
+       "Rowlando13 REVIEWED PR #3896",
+       "PR #3896 TOUCHES CHANGES.md",
+       "PR #3896 TOUCHES docs/testing.md",
+       "PR #3896 TOUCHES src/click/testing.py",
+       "Issue #3838 TOUCHES click",
+       "tritsystem REPORTED Issue #3838",
+       "kdeldycke AUTHORED PR #3878",
+       "Muguett-DBY REVIEWED PR #3878",
+       "OKAN-SOFTWARE REVIEWED PR #3878",
+       "Rowlando13 REVIEWED PR #3878",
+       "Wkhanex REVIEWED PR #3878",
+       "Rowlando13 REPORTED Issue #3907",
+       "Rowlando13 REPORTED Issue #3847",
+       "PR #3878 TOUCHES docs/testing.md",
+       "PR #3910 TOUCHES src/click/testing.py",
+       "PR #3878 TOUCHES src/click/testing.py",
+       "PR #3905 TOUCHES src/click/testing.py",
+       "Issue #3907 TOUCHES click",
+       "Issue #3847 TOUCHES click",
+       "Rowlando13 AUTHORED PR #3910",
+       "kdeldycke AUTHORED PR #3905",
+       "davidism REVIEWED PR #3905"
+      ],
+      "results": [
+       {
+        "id": "pr:pallets/click#3896",
+        "label": "PR #3896",
+        "score_total": 0.40743565489667655,
+        "score_vector": 0.6231069616086161,
+        "score_graph": 1.0,
+        "recency": 0.5833
+       },
+       {
+        "id": "issue:pallets/click#3838",
+        "label": "Issue #3838",
+        "score_total": 0.21071878768232935,
+        "score_vector": 0.5025670988654619,
+        "score_graph": 1.0,
+        "recency": 0.35
+       },
+       {
+        "id": "person:kdeldycke",
+        "label": "kdeldycke",
+        "score_total": 0.19,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:OKAN-SOFTWARE",
+        "label": "OKAN-SOFTWARE",
+        "score_total": 0.17,
+        "score_vector": 0.0,
+        "score_graph": 0.85,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Muguett-DBY",
+        "label": "Muguett-DBY",
+        "score_total": 0.17,
+        "score_vector": 0.0,
+        "score_graph": 0.85,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Rowlando13",
+        "label": "Rowlando13",
+        "score_total": 0.17,
+        "score_vector": 0.0,
+        "score_graph": 0.85,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.8,
+        "beta": 0.2,
+        "type": "semantic"
+       }
+      }
+     }
+    }
+   ],
+   "fact": "docs/parameters.md OWNED_BY payments team",
+   "told": [
+    {
+     "question": "Who authored the PR that touches the file the payments team owns?",
+     "answer": "kdeldycke authored PR #3877 (\"Add `Parameter.spec` and deprecate `human_readable_name`\"), which touches docs/parameters.md. However, the link saying the payments team owns that file is marked as \"remembered\" from a standup, so it isn't verified in the graph, and the file-ownership claim should be confirmed before you rely on it. Rowlando13 reviewed the PR.",
+     "ms": 115,
+     "trace": {
+      "query": "Who authored the PR that touches the file the payments team owns?",
+      "facts": [
+       "docs/parameters.md OWNED_BY payments team (remembered, source: standup)",
+       "PR #3877 TOUCHES docs/parameters.md",
+       "kdeldycke AUTHORED PR #3877",
+       "Rowlando13 REVIEWED PR #3877",
+       "PR #3877 TOUCHES CHANGES.md",
+       "PR #3877 TOUCHES docs/upgrade-guides.md"
+      ],
+      "results": [
+       {
+        "id": "mem:payments-team",
+        "label": "payments team",
+        "score_total": 0.9304134724306573,
+        "score_vector": 0.536089816204382,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:docs/parameters.md",
+        "label": "docs/parameters.md",
+        "score_total": 0.51,
+        "score_vector": 0.0,
+        "score_graph": 0.6,
+        "recency": 1.0
+       },
+       {
+        "id": "person:kdeldycke",
+        "label": "kdeldycke",
+        "score_total": 0.38759999999999994,
+        "score_vector": 0.0,
+        "score_graph": 0.45599999999999996,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Rowlando13",
+        "label": "Rowlando13",
+        "score_total": 0.34679999999999994,
+        "score_vector": 0.0,
+        "score_graph": 0.408,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:docs/upgrade-guides.md",
+        "label": "docs/upgrade-guides.md",
+        "score_total": 0.3264,
+        "score_vector": 0.0,
+        "score_graph": 0.384,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:CHANGES.md",
+        "label": "CHANGES.md",
+        "score_total": 0.3264,
+        "score_vector": 0.0,
+        "score_graph": 0.384,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    },
+    {
+     "question": "Which team owns docs/parameters.md?",
+     "answer": "The graph lists the **payments team** as the owner of `docs/parameters.md`, but the record is marked \"remembered, source: standup,\" so it's a recollection rather than a verified ownership record. The only PR touching that file is #3877, which kdeldycke authored and Rowlando13 reviewed, but neither the PR nor the people involved is recorded as the file's owner. You may want to confirm the owner with the payments team or check the repo's CODEOWNERS file.",
+     "ms": 45,
+     "trace": {
+      "query": "Which team owns docs/parameters.md?",
+      "facts": [
+       "docs/parameters.md OWNED_BY payments team (remembered, source: standup)",
+       "PR #3877 TOUCHES docs/parameters.md",
+       "PR #3876 TOUCHES docs/documentation.md",
+       "PR #3860 TOUCHES docs/documentation.md",
+       "PR #3851 TOUCHES docs/utils.md",
+       "PR #3829 TOUCHES docs/utils.md",
+       "kdeldycke AUTHORED PR #3877",
+       "Rowlando13 REVIEWED PR #3877",
+       "PR #3877 TOUCHES CHANGES.md",
+       "PR #3877 TOUCHES docs/upgrade-guides.md",
+       "Rowlando13 AUTHORED PR #3876",
+       "kdeldycke AUTHORED PR #3860",
+       "Rowlando13 REVIEWED PR #3860",
+       "janluke REVIEWED PR #3860",
+       "PR #3860 TOUCHES CHANGES.md",
+       "PR #3860 TOUCHES docs/arguments.md",
+       "Rowlando13 AUTHORED PR #3851",
+       "kdeldycke AUTHORED PR #3829",
+       "Rowlando13 REVIEWED PR #3829",
+       "PR #3829 TOUCHES docs/complex.md",
+       "PR #3829 TOUCHES docs/exceptions.md",
+       "Rowlando13 REPORTED Issue #3907",
+       "Rowlando13 REPORTED Issue #3847",
+       "PR #3910 TOUCHES docs/upgrade-guides.md",
+       "PR #3905 TOUCHES docs/upgrade-guides.md",
+       "PR #3866 TOUCHES docs/upgrade-guides.md",
+       "PR #3876 TOUCHES docs/arguments.md",
+       "PR #3851 TOUCHES docs/arguments.md",
+       "PR #3851 TOUCHES docs/complex.md",
+       "PR #3851 TOUCHES docs/exceptions.md"
+      ],
+      "results": [
+       {
+        "id": "file:pallets/click:docs/parameters.md",
+        "label": "docs/parameters.md",
+        "score_total": 0.9475742526712208,
+        "score_vector": 0.6504950178081389,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:docs/documentation.md",
+        "label": "docs/documentation.md",
+        "score_total": 0.9464268127087797,
+        "score_vector": 0.6428454180585315,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pallets/click:docs/utils.md",
+        "label": "docs/utils.md",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:kdeldycke",
+        "label": "kdeldycke",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Rowlando13",
+        "label": "Rowlando13",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:janluke",
+        "label": "janluke",
+        "score_total": 0.5780000000000001,
+        "score_vector": 0.0,
+        "score_graph": 0.68,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "graph": {
+    "repo": "pydantic/pydantic",
+    "source": "snapshot",
+    "records": {
+     "pulls": 25,
+     "issues": 25,
+     "commits": 25
+    },
+    "nodes": 267,
+    "edges": 343,
+    "by_relation": {
+     "TOUCHES": 235,
+     "REPORTED": 25,
+     "AUTHORED": 50,
+     "REVIEWED": 8,
+     "PART_OF": 25
+    },
+    "example": {
+     "pr": 14299,
+     "title": "Remove unreachable statement from title generator test",
+     "author": "Manan1801",
+     "file": "tests/test_titles.py"
+    },
+    "fetch_seconds": 0.0,
+    "build_seconds": 8.7
+   },
+   "asked": [
+    {
+     "question": "Who reviewed PR #14261?",
+     "answer": "Viicos is the only reviewer recorded for PR #14261, which fixes how `Callable` parameters display in type representations. The PR was authored by aidxhxr and changes `pydantic/_internal/_repr.py` and `tests/test_utils.py`.",
+     "ms": 101,
+     "trace": {
+      "query": "Who reviewed PR #14261?",
+      "facts": [
+       "aidxhxr AUTHORED PR #14261",
+       "Viicos REVIEWED PR #14261",
+       "PR #14261 TOUCHES pydantic/_internal/_repr.py",
+       "PR #14261 TOUCHES tests/test_utils.py",
+       "PR #14261 TOUCHES pydantic",
+       "Viicos AUTHORED PR #14287",
+       "PR #14287 TOUCHES pydantic-core/tests/test_build.py",
+       "PR #14287 TOUCHES pydantic-core/tests/validators/test_dataclasses.py",
+       "PR #14287 TOUCHES pydantic-core/tests/validators/test_model_init.py",
+       "PR #14287 TOUCHES pydantic-core/tests/validators/test_nullable.py",
+       "agarwalla-chirag AUTHORED PR #14268",
+       "PR #14268 TOUCHES docs/contributing.md",
+       "PR #14268 TOUCHES pydantic",
+       "copilot-pull-request-reviewer[bot] REVIEWED PR #14249",
+       "aidxhxr AUTHORED fa15628",
+       "aidxhxr AUTHORED PR #14255",
+       "aidxhxr AUTHORED fe5b5ce",
+       "aidxhxr AUTHORED 9fcca16",
+       "Viicos REVIEWED PR #14223",
+       "Viicos REPORTED Issue #14258",
+       "agarwalla-chirag AUTHORED 560f0f9",
+       "agarwalla-chirag REPORTED Issue #14267",
+       "PR #14250 TOUCHES docs/contributing.md",
+       "Viicos AUTHORED PR #14249",
+       "PR #14249 TOUCHES docs/api/standard_library_types.md",
+       "PR #14249 TOUCHES docs/plugins/conversion_table.py",
+       "PR #14249 TOUCHES pydantic-core/src/input/input_python.rs",
+       "fa15628 PART_OF pydantic",
+       "PR #14255 TOUCHES pydantic/_internal/_signature.py",
+       "PR #14255 TOUCHES tests/test_model_signature.py",
+       "PR #14255 TOUCHES pydantic",
+       "fe5b5ce PART_OF pydantic",
+       "9fcca16 PART_OF pydantic",
+       "Alvi-Rahman AUTHORED PR #14223",
+       "chrikrah REVIEWED PR #14223",
+       "PR #14223 TOUCHES pydantic/json_schema.py",
+       "PR #14223 TOUCHES tests/test_json_schema.py",
+       "Issue #14258 TOUCHES pydantic",
+       "560f0f9 PART_OF pydantic",
+       "Issue #14267 TOUCHES pydantic",
+       "Viicos AUTHORED PR #14250",
+       "dolfinus REVIEWED PR #14250",
+       "PR #14250 TOUCHES docs/api/standard_library_types.md",
+       "PR #14248 TOUCHES docs/api/standard_library_types.md"
+      ],
+      "results": [
+       {
+        "id": "person:copilot-pull-request-reviewer[bot]",
+        "label": "copilot-pull-request-reviewer[bot]",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "pr:pydantic/pydantic#14261",
+        "label": "PR #14261",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Viicos",
+        "label": "Viicos",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:agarwalla-chirag",
+        "label": "agarwalla-chirag",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:aidxhxr",
+        "label": "aidxhxr",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pydantic/pydantic:pydantic-core/tests/validators/test_dataclasses.py",
+        "label": "pydantic-core/tests/validators/test_dataclasses.py",
+        "score_total": 0.68,
+        "score_vector": 0.0,
+        "score_graph": 0.8,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    },
+    {
+     "question": "Explain the changes to ByteSize",
+     "answer": "PR #14307, authored by Viicos, changes `ByteSize` so that strings with units compute exact byte counts. This fixes issue #14297, reported by krish-goradia, where the numeric part was converted through `float`, so `1.005 KB` became 1004 bytes instead of 1005. The PR touches `pydantic/types.py` and `tests/types/test_bytesize.py`. The context doesn't show the merged code itself, so the exact-integer-ratio approach comes from the issue's proposed patch, not confirmed PR content.",
+     "ms": 82,
+     "trace": {
+      "query": "Explain the changes to ByteSize",
+      "facts": [
+       "Issue #14297 TOUCHES pydantic",
+       "krish-goradia REPORTED Issue #14297",
+       "Viicos AUTHORED PR #14307",
+       "veria-ai[bot] REVIEWED PR #14307",
+       "PR #14307 TOUCHES pydantic/types.py",
+       "PR #14307 TOUCHES tests/types/test_bytesize.py",
+       "PR #14307 TOUCHES pydantic",
+       "Viicos REVIEWED PR #14261",
+       "Viicos REVIEWED PR #14223",
+       "Viicos REPORTED Issue #14258",
+       "veria-ai[bot] REVIEWED PR #14246",
+       "PR #14250 TOUCHES pydantic/types.py",
+       "aidxhxr AUTHORED PR #14261",
+       "PR #14261 TOUCHES pydantic/_internal/_repr.py",
+       "PR #14261 TOUCHES tests/test_utils.py",
+       "PR #14261 TOUCHES pydantic",
+       "Alvi-Rahman AUTHORED PR #14223",
+       "chrikrah REVIEWED PR #14223",
+       "PR #14223 TOUCHES pydantic/json_schema.py",
+       "PR #14223 TOUCHES tests/test_json_schema.py",
+       "Issue #14258 TOUCHES pydantic",
+       "Viicos AUTHORED PR #14246",
+       "Viicos AUTHORED PR #14250",
+       "dolfinus REVIEWED PR #14250"
+      ],
+      "results": [
+       {
+        "id": "pr:pydantic/pydantic#14307",
+        "label": "PR #14307",
+        "score_total": 0.42940836180746417,
+        "score_vector": 0.5518926591213121,
+        "score_graph": 1.0,
+        "recency": 0.6694
+       },
+       {
+        "id": "issue:pydantic/pydantic#14297",
+        "label": "Issue #14297",
+        "score_total": 0.24755566968776396,
+        "score_vector": 0.634127391742014,
+        "score_graph": 1.0,
+        "recency": 0.35
+       },
+       {
+        "id": "file:pydantic/pydantic:tests/types/test_bytesize.py",
+        "label": "tests/types/test_bytesize.py",
+        "score_total": 0.2,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Viicos",
+        "label": "Viicos",
+        "score_total": 0.19,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:veria-ai[bot]",
+        "label": "veria-ai[bot]",
+        "score_total": 0.17,
+        "score_vector": 0.0,
+        "score_graph": 0.85,
+        "recency": 1.0
+       },
+       {
+        "id": "repo:pydantic/pydantic",
+        "label": "pydantic",
+        "score_total": 0.16000000000000003,
+        "score_vector": 0.0,
+        "score_graph": 0.8,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.8,
+        "beta": 0.2,
+        "type": "semantic"
+       }
+      }
+     }
+    }
+   ],
+   "fact": "tests/test_titles.py OWNED_BY payments team",
+   "told": [
+    {
+     "question": "Who authored the PR that touches the file the payments team owns?",
+     "answer": "The PR that touches `tests/test_titles.py` is PR #14299, and its author is Manan1801. However, the graph records the payments team's ownership of that file only as \"remembered\" from a standup, not as a verified fact, so treat that link as unconfirmed.",
+     "ms": 87,
+     "trace": {
+      "query": "Who authored the PR that touches the file the payments team owns?",
+      "facts": [
+       "tests/test_titles.py OWNED_BY payments team (remembered, source: standup)",
+       "PR #14268 TOUCHES docs/contributing.md",
+       "PR #14250 TOUCHES docs/contributing.md",
+       "PR #14299 TOUCHES tests/test_titles.py",
+       "agarwalla-chirag AUTHORED PR #14268",
+       "PR #14268 TOUCHES pydantic",
+       "Viicos AUTHORED PR #14250",
+       "dolfinus REVIEWED PR #14250",
+       "Manan1801 AUTHORED PR #14299",
+       "PR #14299 TOUCHES pydantic",
+       "agarwalla-chirag AUTHORED 560f0f9",
+       "agarwalla-chirag REPORTED Issue #14267",
+       "Viicos REVIEWED PR #14261",
+       "Viicos REVIEWED PR #14223",
+       "Viicos REPORTED Issue #14258"
+      ],
+      "results": [
+       {
+        "id": "mem:payments-team",
+        "label": "payments team",
+        "score_total": 0.9304134724306573,
+        "score_vector": 0.536089816204382,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pydantic/pydantic:docs/contributing.md",
+        "label": "docs/contributing.md",
+        "score_total": 0.9064648969508912,
+        "score_vector": 0.37643264633927465,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Viicos",
+        "label": "Viicos",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:agarwalla-chirag",
+        "label": "agarwalla-chirag",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:dolfinus",
+        "label": "dolfinus",
+        "score_total": 0.5780000000000001,
+        "score_vector": 0.0,
+        "score_graph": 0.68,
+        "recency": 1.0
+       },
+       {
+        "id": "repo:pydantic/pydantic",
+        "label": "pydantic",
+        "score_total": 0.544,
+        "score_vector": 0.0,
+        "score_graph": 0.6400000000000001,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    },
+    {
+     "question": "Which team owns tests/test_titles.py?",
+     "answer": "The knowledge graph says `tests/test_titles.py` is owned by the payments team, but that fact is marked as \"remembered\" from a standup, so it isn't backed by a verified source like a CODEOWNERS entry. The file's only recorded change is in PR #14299, which Manan1801 authored and which also touches the pydantic repo. Confirm the owner before relying on this.",
+     "ms": 35,
+     "trace": {
+      "query": "Which team owns tests/test_titles.py?",
+      "facts": [
+       "tests/test_titles.py OWNED_BY payments team (remembered, source: standup)",
+       "PR #14299 TOUCHES tests/test_titles.py",
+       "PR #14261 TOUCHES tests/test_utils.py",
+       "PR #14250 TOUCHES tests/test_internal.py",
+       "Manan1801 AUTHORED PR #14299",
+       "PR #14299 TOUCHES pydantic",
+       "aidxhxr AUTHORED PR #14261",
+       "Viicos REVIEWED PR #14261",
+       "PR #14261 TOUCHES pydantic/_internal/_repr.py",
+       "PR #14261 TOUCHES pydantic",
+       "Viicos AUTHORED PR #14250",
+       "dolfinus REVIEWED PR #14250",
+       "Manan1801 AUTHORED e56f60f",
+       "Manan1801 REPORTED Issue #14304",
+       "Manan1801 REPORTED Issue #14303",
+       "aidxhxr AUTHORED fa15628",
+       "aidxhxr AUTHORED PR #14255",
+       "aidxhxr AUTHORED fe5b5ce",
+       "aidxhxr AUTHORED 9fcca16",
+       "Viicos REVIEWED PR #14223",
+       "Viicos REPORTED Issue #14258"
+      ],
+      "results": [
+       {
+        "id": "file:pydantic/pydantic:tests/test_titles.py",
+        "label": "tests/test_titles.py",
+        "score_total": 0.9578058019026062,
+        "score_vector": 0.7187053460173749,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pydantic/pydantic:tests/test_utils.py",
+        "label": "tests/test_utils.py",
+        "score_total": 0.9450278176361778,
+        "score_vector": 0.6335187842411856,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pydantic/pydantic:tests/test_internal.py",
+        "label": "tests/test_internal.py",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Manan1801",
+        "label": "Manan1801",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Viicos",
+        "label": "Viicos",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:aidxhxr",
+        "label": "aidxhxr",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "graph": {
+    "repo": "pytest-dev/pytest",
+    "source": "snapshot",
+    "records": {
+     "pulls": 25,
+     "issues": 25,
+     "commits": 25
+    },
+    "nodes": 266,
+    "edges": 480,
+    "by_relation": {
+     "TOUCHES": 342,
+     "REPORTED": 25,
+     "AUTHORED": 50,
+     "REVIEWED": 27,
+     "RESOLVES": 11,
+     "PART_OF": 25
+    },
+    "example": {
+     "pr": 15257,
+     "title": "[automated] Update plugin list",
+     "author": "github-actions[bot]",
+     "file": "doc/en/reference/plugin_list.rst"
+    },
+    "fetch_seconds": 0.0,
+    "build_seconds": 8.5
+   },
+   "asked": [
+    {
+     "question": "Who reviewed PR #15285?",
+     "answer": "According to the knowledge graph, **bluetech** is the only reviewer recorded for PR #15285, which fixes a `pytest.approx` regression with JAX arrays. The PR was authored by **gerlero** and resolves Issue #15284. The graph doesn't list any other reviewers for it.",
+     "ms": 91,
+     "trace": {
+      "query": "Who reviewed PR #15285?",
+      "facts": [
+       "gerlero AUTHORED PR #15285",
+       "PR #15285 RESOLVES Issue #15284",
+       "bluetech REVIEWED PR #15285",
+       "PR #15285 TOUCHES AUTHORS",
+       "PR #15285 TOUCHES changelog/15284.bugfix.rst",
+       "github-actions[bot] AUTHORED PR #15271",
+       "bluetech REVIEWED PR #15271",
+       "PR #15192 RESOLVES Issue #15190",
+       "copilot-pull-request-reviewer[bot] REVIEWED PR #15192",
+       "gerlero AUTHORED c8f21b6",
+       "gerlero AUTHORED 59a3152",
+       "gerlero AUTHORED b014ec5",
+       "gerlero AUTHORED df640bc",
+       "PR #15301 RESOLVES Issue #15284",
+       "Issue #15284 TOUCHES pytest",
+       "gerlero REPORTED Issue #15284",
+       "bluetech AUTHORED 4b3bb3c",
+       "bluetech AUTHORED PR #15272",
+       "bluetech AUTHORED 4abdff3",
+       "bluetech AUTHORED 05b0df7",
+       "bluetech AUTHORED 473f8a7",
+       "PR #15301 TOUCHES AUTHORS",
+       "PR #15193 TOUCHES AUTHORS",
+       "PR #15202 TOUCHES AUTHORS",
+       "PR #15301 TOUCHES changelog/15284.bugfix.rst",
+       "github-actions[bot] AUTHORED PR #15257",
+       "Lothnic AUTHORED PR #15192",
+       "RonnyPfannschmidt REVIEWED PR #15192",
+       "PR #15192 TOUCHES changelog/15190.contrib.rst",
+       "c8f21b6 PART_OF pytest",
+       "59a3152 PART_OF pytest",
+       "b014ec5 PART_OF pytest",
+       "df640bc PART_OF pytest",
+       "patchback[bot] AUTHORED PR #15301",
+       "bluetech REVIEWED PR #15301",
+       "4b3bb3c PART_OF pytest",
+       "4abdff3 PART_OF pytest",
+       "05b0df7 PART_OF pytest",
+       "473f8a7 PART_OF pytest",
+       "paneendrakumar0 AUTHORED PR #15193",
+       "PR #15193 RESOLVES Issue #13431",
+       "RonnyPfannschmidt REVIEWED PR #15193",
+       "bluetech REVIEWED PR #15193",
+       "LuanaPBueno AUTHORED PR #15202",
+       "PR #15202 RESOLVES Issue #7323",
+       "RonnyPfannschmidt REVIEWED PR #15202",
+       "PR #15202 TOUCHES changelog/7323.deprecation.rst",
+       "Pierre-Sassoulas REVIEWED PR #15257",
+       "PR #15257 TOUCHES doc/en/reference/plugin_list.rst",
+       "PR #15257 TOUCHES pytest",
+       "RonnyPfannschmidt AUTHORED 171c924",
+       "RonnyPfannschmidt AUTHORED PR #15296",
+       "RonnyPfannschmidt AUTHORED 08017d9",
+       "RonnyPfannschmidt AUTHORED PR #15298",
+       "RonnyPfannschmidt AUTHORED 0212785",
+       "PR #15272 TOUCHES changelog/15190.contrib.rst",
+       "PR #15271 TOUCHES changelog/15190.contrib.rst"
+      ],
+      "results": [
+       {
+        "id": "issue:pytest-dev/pytest#15190",
+        "label": "Issue #15190",
+        "score_total": 0.9130855834530899,
+        "score_vector": 0.42057055635393237,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:copilot-pull-request-reviewer[bot]",
+        "label": "copilot-pull-request-reviewer[bot]",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "pr:pytest-dev/pytest#15285",
+        "label": "PR #15285",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:gerlero",
+        "label": "gerlero",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:github-actions[bot]",
+        "label": "github-actions[bot]",
+        "score_total": 0.8075,
+        "score_vector": 0.0,
+        "score_graph": 0.95,
+        "recency": 1.0
+       },
+       {
+        "id": "person:Lothnic",
+        "label": "Lothnic",
+        "score_total": 0.7429,
+        "score_vector": 0.0,
+        "score_graph": 0.874,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    },
+    {
+     "question": "Explain the pytest.approx fix",
+     "answer": "The fix for the `pytest.approx` regression (Issue #15284, reported by gerlero) is PR #15285 by gerlero, reviewed by bluetech, and it updates `src/_pytest/approx.py`. PR #15301, opened by patchback[bot], backports that same fix to the 9.2.x branch. The context doesn't describe the code change itself, so I can't say exactly how it works. A separate follow-up, Issue #15314 (reported by ege-arhan on 2026-11-01), describes a related problem where NumPy integer arrays compared against a Python list produce overflowed differences in the failure report. The context doesn't show a PR addressing that issue.",
+     "ms": 76,
+     "trace": {
+      "query": "Explain the pytest.approx fix",
+      "facts": [
+       "PR #15301 TOUCHES src/_pytest/approx.py",
+       "PR #15285 TOUCHES src/_pytest/approx.py",
+       "Issue #15314 TOUCHES pytest",
+       "ege-arhan REPORTED Issue #15314",
+       "patchback[bot] AUTHORED PR #15301",
+       "PR #15301 RESOLVES Issue #15284",
+       "bluetech REVIEWED PR #15301",
+       "PR #15301 TOUCHES AUTHORS",
+       "PR #15301 TOUCHES changelog/15284.bugfix.rst",
+       "gerlero AUTHORED PR #15285",
+       "PR #15285 RESOLVES Issue #15284",
+       "bluetech REVIEWED PR #15285",
+       "PR #15285 TOUCHES AUTHORS",
+       "PR #15285 TOUCHES changelog/15284.bugfix.rst",
+       "Issue #15284 TOUCHES pytest",
+       "gerlero REPORTED Issue #15284",
+       "bluetech AUTHORED 4b3bb3c",
+       "bluetech AUTHORED PR #15272",
+       "bluetech AUTHORED 4abdff3",
+       "bluetech AUTHORED 05b0df7",
+       "bluetech AUTHORED 473f8a7",
+       "PR #15193 TOUCHES AUTHORS",
+       "PR #15202 TOUCHES AUTHORS",
+       "gerlero AUTHORED c8f21b6",
+       "gerlero AUTHORED 59a3152",
+       "gerlero AUTHORED b014ec5",
+       "gerlero AUTHORED df640bc"
+      ],
+      "results": [
+       {
+        "id": "file:pytest-dev/pytest:src/_pytest/approx.py",
+        "label": "src/_pytest/approx.py",
+        "score_total": 0.7455053964748479,
+        "score_vector": 0.68188174559356,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "issue:pytest-dev/pytest#15314",
+        "label": "Issue #15314",
+        "score_total": 0.25866459082966625,
+        "score_vector": 0.6738021101059508,
+        "score_graph": 1.0,
+        "recency": 0.35
+       },
+       {
+        "id": "repo:pytest-dev/pytest",
+        "label": "pytest",
+        "score_total": 0.2,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:gerlero",
+        "label": "gerlero",
+        "score_total": 0.15200000000000002,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:patchback[bot]",
+        "label": "patchback[bot]",
+        "score_total": 0.15200000000000002,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:ege-arhan",
+        "label": "ege-arhan",
+        "score_total": 0.15000000000000002,
+        "score_vector": 0.0,
+        "score_graph": 0.75,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.8,
+        "beta": 0.2,
+        "type": "semantic"
+       }
+      }
+     }
+    }
+   ],
+   "fact": "doc/en/reference/plugin_list.rst OWNED_BY payments team",
+   "told": [
+    {
+     "question": "Who authored the PR that touches the file the payments team owns?",
+     "answer": "The only PR in the graph that touches `doc/en/reference/plugin_list.rst` is PR #15257, which was authored by the bot `github-actions[bot]` and reviewed by Pierre-Sassoulas. However, the graph records the payments team's ownership of that file only as a remembered detail from a standup, not as a verified link, so treat that connection as unconfirmed.",
+     "ms": 106,
+     "trace": {
+      "query": "Who authored the PR that touches the file the payments team owns?",
+      "facts": [
+       "doc/en/reference/plugin_list.rst OWNED_BY payments team (remembered, source: standup)",
+       "PR #15301 TOUCHES AUTHORS",
+       "PR #15285 TOUCHES AUTHORS",
+       "PR #15193 TOUCHES AUTHORS",
+       "PR #15202 TOUCHES AUTHORS",
+       "PR #15257 TOUCHES doc/en/reference/plugin_list.rst",
+       "patchback[bot] AUTHORED PR #15301",
+       "PR #15301 RESOLVES Issue #15284",
+       "bluetech REVIEWED PR #15301",
+       "PR #15301 TOUCHES changelog/15284.bugfix.rst",
+       "gerlero AUTHORED PR #15285",
+       "PR #15285 RESOLVES Issue #15284",
+       "bluetech REVIEWED PR #15285",
+       "PR #15285 TOUCHES changelog/15284.bugfix.rst",
+       "paneendrakumar0 AUTHORED PR #15193",
+       "PR #15193 RESOLVES Issue #13431",
+       "RonnyPfannschmidt REVIEWED PR #15193",
+       "bluetech REVIEWED PR #15193",
+       "LuanaPBueno AUTHORED PR #15202",
+       "PR #15202 RESOLVES Issue #7323",
+       "RonnyPfannschmidt REVIEWED PR #15202",
+       "PR #15202 TOUCHES changelog/7323.deprecation.rst",
+       "github-actions[bot] AUTHORED PR #15257",
+       "Pierre-Sassoulas REVIEWED PR #15257",
+       "PR #15257 TOUCHES pytest",
+       "Issue #15284 TOUCHES pytest",
+       "gerlero REPORTED Issue #15284",
+       "bluetech AUTHORED 4b3bb3c",
+       "bluetech AUTHORED PR #15272",
+       "bluetech AUTHORED 4abdff3",
+       "bluetech AUTHORED 05b0df7",
+       "bluetech AUTHORED 473f8a7",
+       "gerlero AUTHORED c8f21b6",
+       "gerlero AUTHORED 59a3152",
+       "gerlero AUTHORED b014ec5",
+       "gerlero AUTHORED df640bc",
+       "RonnyPfannschmidt AUTHORED 171c924",
+       "RonnyPfannschmidt AUTHORED PR #15296",
+       "RonnyPfannschmidt AUTHORED 08017d9",
+       "RonnyPfannschmidt AUTHORED PR #15298",
+       "RonnyPfannschmidt AUTHORED 0212785",
+       "PR #15272 TOUCHES changelog/7323.deprecation.rst",
+       "PR #15271 TOUCHES changelog/7323.deprecation.rst"
+      ],
+      "results": [
+       {
+        "id": "mem:payments-team",
+        "label": "payments team",
+        "score_total": 0.9304134724306573,
+        "score_vector": 0.536089816204382,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pytest-dev/pytest:AUTHORS",
+        "label": "AUTHORS",
+        "score_total": 0.9048467688791667,
+        "score_vector": 0.36564512586111175,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:gerlero",
+        "label": "gerlero",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:LuanaPBueno",
+        "label": "LuanaPBueno",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:patchback[bot]",
+        "label": "patchback[bot]",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:paneendrakumar0",
+        "label": "paneendrakumar0",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    },
+    {
+     "question": "Which team owns doc/en/reference/plugin_list.rst?",
+     "answer": "The graph says `doc/en/reference/plugin_list.rst` is owned by the payments team, but the only source is a note marked \"remembered\" from a standup, so it isn't a verified record. The file's recorded activity is PR #15257, authored by github-actions[bot] and reviewed by Pierre-Sassoulas, which doesn't establish ownership. To confirm, check with the payments team or the repo's ownership file (such as CODEOWNERS).",
+     "ms": 82,
+     "trace": {
+      "query": "Which team owns doc/en/reference/plugin_list.rst?",
+      "facts": [
+       "doc/en/reference/plugin_list.rst OWNED_BY payments team (remembered, source: standup)",
+       "PR #15257 TOUCHES doc/en/reference/plugin_list.rst",
+       "PR #15272 TOUCHES doc/en/reference/reference.rst",
+       "PR #15271 TOUCHES doc/en/reference/reference.rst",
+       "PR #15193 TOUCHES doc/en/reference/reference.rst",
+       "PR #15272 TOUCHES doc/en/builtin.rst",
+       "PR #15271 TOUCHES doc/en/builtin.rst",
+       "github-actions[bot] AUTHORED PR #15257",
+       "Pierre-Sassoulas REVIEWED PR #15257",
+       "PR #15257 TOUCHES pytest",
+       "bluetech AUTHORED PR #15272",
+       "github-actions[bot] AUTHORED PR #15271",
+       "bluetech REVIEWED PR #15271",
+       "paneendrakumar0 AUTHORED PR #15193",
+       "PR #15193 RESOLVES Issue #13431",
+       "RonnyPfannschmidt REVIEWED PR #15193",
+       "bluetech REVIEWED PR #15193",
+       "PR #15193 TOUCHES AUTHORS",
+       "Pierre-Sassoulas AUTHORED 2dba1ac",
+       "Pierre-Sassoulas AUTHORED PR #15223",
+       "Pierre-Sassoulas REVIEWED PR #15327",
+       "Pierre-Sassoulas REVIEWED PR #15320",
+       "Pierre-Sassoulas REVIEWED PR #15319",
+       "bluetech AUTHORED 4b3bb3c",
+       "bluetech AUTHORED 4abdff3",
+       "bluetech AUTHORED 05b0df7",
+       "bluetech AUTHORED 473f8a7",
+       "RonnyPfannschmidt AUTHORED 171c924",
+       "RonnyPfannschmidt AUTHORED PR #15296",
+       "RonnyPfannschmidt AUTHORED 08017d9",
+       "RonnyPfannschmidt AUTHORED PR #15298",
+       "RonnyPfannschmidt AUTHORED 0212785",
+       "PR #15301 TOUCHES AUTHORS",
+       "PR #15285 TOUCHES AUTHORS",
+       "PR #15202 TOUCHES AUTHORS"
+      ],
+      "results": [
+       {
+        "id": "file:pytest-dev/pytest:doc/en/reference/plugin_list.rst",
+        "label": "doc/en/reference/plugin_list.rst",
+        "score_total": 0.9792269407059084,
+        "score_vector": 0.8615129380393898,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pytest-dev/pytest:doc/en/reference/reference.rst",
+        "label": "doc/en/reference/reference.rst",
+        "score_total": 0.9554153783289692,
+        "score_vector": 0.7027691888597949,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "file:pytest-dev/pytest:doc/en/builtin.rst",
+        "label": "doc/en/builtin.rst",
+        "score_total": 0.85,
+        "score_vector": 0.0,
+        "score_graph": 1.0,
+        "recency": 1.0
+       },
+       {
+        "id": "person:bluetech",
+        "label": "bluetech",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:github-actions[bot]",
+        "label": "github-actions[bot]",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       },
+       {
+        "id": "person:paneendrakumar0",
+        "label": "paneendrakumar0",
+        "score_total": 0.646,
+        "score_vector": 0.0,
+        "score_graph": 0.76,
+        "recency": 1.0
+       }
+      ],
+      "trace_log": {
+       "intent": {
+        "alpha": 0.15,
+        "beta": 0.85,
+        "type": "relational"
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

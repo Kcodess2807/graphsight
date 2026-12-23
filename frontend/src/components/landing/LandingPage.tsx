@@ -301,7 +301,7 @@ function Hero() {
             <p className="text-[13px] font-medium text-zinc-500">
               Free and open source · runs on your own machines ·{" "}
               <Link to="/demo" className="font-bold text-emerald-700 underline-offset-2 hover:underline">
-                try it on a real repo
+                see it on a real repo
               </Link>
             </p>
           </Reveal>

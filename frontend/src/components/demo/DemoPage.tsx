@@ -1,15 +1,15 @@
 // /demo: read a repository into the graph, ask it, teach it a fact, ask again.
-// Talks to the engine at API_BASE, so it needs the backend running.
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+// On your own machine it talks to the engine at API_BASE. Everywhere else, and when no engine
+// is running, it plays the recording.
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/usePageTitle";
-import { BTN_PRIMARY, CARD } from "@/components/landing/_shared";
+import { CARD } from "@/components/landing/_shared";
 import { LogoMark } from "@/components/Wordmark";
 import {
   API_BASE,
-  ENGINE_IS_LOCAL,
   ApiError,
   demoIngest,
   demoRemember,
@@ -17,59 +17,18 @@ import {
   demoSnapshots,
   engineIsUp,
   fetchTrace,
-  parseFacts,
   streamAnswer,
   type IngestResult,
   type TraceResponse,
 } from "@/lib/api";
-
-const INPUT =
-  "w-full rounded-lg border border-[#131316] bg-white px-3 py-2 text-base text-[#131316] placeholder:text-zinc-500 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:bg-zinc-100 disabled:text-zinc-500";
-const BTN = cn(BTN_PRIMARY, "inline-flex min-h-10 items-center justify-center gap-2 px-4 text-sm disabled:cursor-not-allowed disabled:bg-zinc-400");
-const BTN_QUIET =
-  "inline-flex min-h-10 items-center justify-center rounded-lg border border-[#131316] bg-white px-4 text-sm font-semibold text-[#131316] transition-colors duration-150 hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#131316] disabled:cursor-not-allowed disabled:border-zinc-300 disabled:text-zinc-400";
-const CHIP =
-  "rounded-full border border-zinc-300 bg-white px-3 py-1.5 text-left text-[13px] font-medium text-zinc-700 transition-colors duration-150 hover:border-[#131316] hover:text-[#131316] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50";
+import { Answered, BTN, BTN_QUIET, CHIP, GraphStats, INPUT, Problem, Step } from "./parts";
+import { RecordedDemo } from "./RecordedDemo";
 
 // a subset of graphsight_memory.RELATIONS; the API refuses anything else
 const RELATIONS = ["OWNED_BY", "MAINTAINED_BY", "REVIEWER", "APPROVER", "BLOCKED_BY", "DEPENDS_ON"];
 
 const message = (e: unknown) =>
   e instanceof ApiError ? e.message : "The engine did not answer. Check that the API is still running.";
-
-function Step({ n, title, sub, locked, children }: { n: number; title: string; sub: string; locked?: boolean; children: ReactNode }) {
-  return (
-    <section aria-labelledby={`step-${n}`} className={cn(CARD, "p-5 sm:p-7", locked && "bg-zinc-50 shadow-none")}>
-      <div className="flex items-start gap-3">
-        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#C8F169] font-mono text-sm font-bold text-[#131316]">
-          {n}
-        </span>
-        <div>
-          <h2 id={`step-${n}`} className="font-display text-xl font-bold tracking-tight text-[#131316]">{title}</h2>
-          <p className="mt-1 text-sm leading-relaxed text-zinc-600">{sub}</p>
-        </div>
-      </div>
-      <div className="mt-5">{locked ? <p className="text-sm text-zinc-500">Read a repository first.</p> : children}</div>
-    </section>
-  );
-}
-
-function Problem({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="mt-3 rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">
-      {children}
-    </p>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-zinc-300 bg-white px-3 py-2">
-      <dt className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">{label}</dt>
-      <dd className="mt-0.5 font-mono text-lg font-bold text-[#131316]">{value}</dd>
-    </div>
-  );
-}
 
 /* ── ask the graph: facts, scores, and the answer written from them ── */
 
@@ -82,7 +41,6 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
   const [asked, setAsked] = useState<Asked | null>(null);
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
-  const [allFacts, setAllFacts] = useState(false);
   const run = useRef(0);
 
   async function ask(question: string) {
@@ -95,7 +53,6 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
     setError("");
     setAnswer("");
     setAsked(null);
-    setAllFacts(false);
     try {
       const t0 = performance.now();
       const trace = await fetchTrace(text);
@@ -108,12 +65,6 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
       if (mine === run.current) setBusy(false);
     }
   }
-
-  const facts = parseFacts(asked?.trace.facts);
-  // told facts first: they are what this step is about
-  const ordered = [...facts.filter((f) => f.remembered), ...facts.filter((f) => !f.remembered)];
-  const shown = allFacts ? ordered : ordered.slice(0, 16);
-  const intent = asked?.trace.trace_log.intent;
 
   return (
     <div>
@@ -149,85 +100,8 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
       {error && <Problem>{error}</Problem>}
 
       <div aria-live="polite">
-        {asked && intent && (
-          <div className="mt-5 space-y-4">
-            <p className="font-mono text-[12px] text-zinc-600">
-              <span className="font-bold text-[#131316]">{intent.type}</span> question · vector weight {intent.alpha} · graph
-              weight {intent.beta} · {facts.length} facts · retrieved in {Math.round(asked.ms)} ms
-            </p>
-
-            <div className="rounded-lg border border-[#131316] bg-[#FAFAFB] px-4 py-3">
-              <h3 className="text-[12px] font-bold uppercase tracking-wider text-emerald-700">Answer</h3>
-              <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed text-[#131316]">
-                {answer || (busy ? "Writing the answer from the facts below…" : "No answer came back. The facts below are what was retrieved.")}
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">
-                Facts given to the model ({facts.length})
-              </h3>
-              {facts.length === 0 ? (
-                <p className="mt-2 text-sm text-zinc-600">No facts matched. Try one of the suggested questions.</p>
-              ) : (
-                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                  {shown.map((f, i) => (
-                    <li
-                      key={`${f.text}-${i}`}
-                      className={cn("rounded-lg border px-2.5 py-2", f.remembered ? "border-emerald-600 bg-emerald-50" : "border-zinc-300 bg-white")}
-                    >
-                      <p translate="no" className="break-words font-mono text-[12px] font-bold leading-normal text-[#131316]">{f.text}</p>
-                      <p className="mt-0.5 text-[12px] text-zinc-600">
-                        {f.remembered ? (
-                          <>
-                            <span className="font-bold text-emerald-700">told to the agent</span>, source: {f.source || "unknown"}
-                          </>
-                        ) : (
-                          "read from GitHub"
-                        )}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {ordered.length > 16 && (
-                <button type="button" onClick={() => setAllFacts((v) => !v)} className="mt-2 text-[13px] font-bold text-emerald-700 underline-offset-2 hover:underline">
-                  {allFacts ? "Show fewer" : `Show all ${ordered.length}`}
-                </button>
-              )}
-            </div>
-
-            <details className="rounded-lg border border-zinc-300 bg-white px-3 py-2">
-              <summary className="cursor-pointer text-[13px] font-bold text-[#131316]">How each result was scored</summary>
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full min-w-[30rem] text-left font-mono text-[12px]">
-                  <thead className="text-zinc-500">
-                    <tr>
-                      <th scope="col" className="py-1 pr-3 font-bold">Node</th>
-                      <th scope="col" className="py-1 pr-3 text-right font-bold">Total</th>
-                      <th scope="col" className="py-1 pr-3 text-right font-bold">Vector</th>
-                      <th scope="col" className="py-1 pr-3 text-right font-bold">Graph</th>
-                      <th scope="col" className="py-1 text-right font-bold">Recency</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {asked.trace.results.slice(0, 6).map((r) => (
-                      <tr key={r.id} className="border-t border-zinc-200 text-[#131316]">
-                        <th scope="row" translate="no" className="max-w-[16rem] truncate py-1 pr-3 font-bold">{r.label ?? r.id}</th>
-                        <td className="py-1 pr-3 text-right">{(r.score_total ?? 0).toFixed(3)}</td>
-                        <td className="py-1 pr-3 text-right">{(r.score_vector ?? 0).toFixed(3)}</td>
-                        <td className="py-1 pr-3 text-right">{(r.score_graph ?? 0).toFixed(3)}</td>
-                        <td className="py-1 text-right">{(r.recency ?? 1).toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="mt-2 text-[12px] text-zinc-600">
-                total = (vector weight × vector + graph weight × graph) × recency. Recency is 1 for new or undated items and falls as they age.
-              </p>
-            </details>
-          </div>
+        {asked && (
+          <Answered key={asked.trace.query} trace={asked.trace} ms={asked.ms} answer={answer} busy={busy} />
         )}
       </div>
     </div>
@@ -236,9 +110,11 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
 
 /* ── the page ── */
 
+const ON_THIS_MACHINE = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+
 export function DemoPage() {
   usePageTitle("Try it");
-  const [up, setUp] = useState<boolean | null>(null);
+  const [up, setUp] = useState<boolean | null>(ON_THIS_MACHINE ? null : false);
   const [snapshots, setSnapshots] = useState<string[]>([]);
   const [repo, setRepo] = useState("pallets/click");
   const [reading, setReading] = useState<string | null>(null);
@@ -255,6 +131,7 @@ export function DemoPage() {
   const [factError, setFactError] = useState("");
 
   useEffect(() => {
+    if (!ON_THIS_MACHINE) return;
     void engineIsUp().then((ok) => {
       setUp(ok);
       if (ok) void demoSnapshots().then(setSnapshots);
@@ -303,8 +180,6 @@ export function DemoPage() {
   const ex = graph?.example;
   // what step 4 opens: the last question asked, or one this repo can answer
   const question = lastQ || (ex ? `Who authored PR #${ex.pr}?` : "Explain the most recent changes");
-  const relations = Object.entries(graph?.by_relation ?? {}).sort((a, b) => b[1] - a[1]);
-  const widest = relations[0]?.[1] ?? 1;
   const ready = !!graph;
   const canWrite = !!subject.trim() && !writing;
 
@@ -325,55 +200,32 @@ export function DemoPage() {
       <main tabIndex={-1} className="mx-auto max-w-4xl px-5 py-10 outline-none sm:py-14">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Try it</p>
         <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-[#131316] sm:text-4xl">
-          Give it a repository, then{" "}
-          <span className="rounded-md bg-[#C8F169] px-1.5">ask it anything</span>
+          {up ? "Give it a repository, then " : "Pick a repository, then "}
+          <span className="rounded-md bg-[#C8F169] px-1.5">{up ? "ask it anything" : "see what it knows"}</span>
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">
-          Four steps on real data: read a GitHub repository into a typed graph, ask it questions, tell it a fact GitHub
-          doesn't hold, and see the two joined in one answer.
+          Read a GitHub repository into a typed graph, ask it questions, tell it a fact GitHub doesn’t hold, and see the
+          two joined in one answer.
         </p>
 
-        {up === null && (
-          <p role="status" className="mt-8 text-sm text-zinc-600">
-            {ENGINE_IS_LOCAL
-              ? "Looking for the engine on this machine…"
-              : "Waking the demo server. It sleeps when idle, so this can take up to a minute…"}
-          </p>
-        )}
+        {up === null && <p role="status" className="mt-8 text-sm text-zinc-600">Looking for the engine on this machine…</p>}
 
-        {up === false && !ENGINE_IS_LOCAL && (
+        {up === false && ON_THIS_MACHINE && (
           <div className={cn(CARD, "mt-8 p-5")} role="status">
-            <h2 className="font-display text-lg font-bold text-[#131316]">The demo server didn't answer</h2>
+            <h2 className="font-display text-lg font-bold text-[#131316]">The engine isn’t running</h2>
             <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-              Reload to try again, or{" "}
-              <Link to="/memory/preview" className="font-bold text-emerald-700 underline-offset-2 hover:underline">
-                open the sample trace
-              </Link>
-              , which needs no server.
-            </p>
-          </div>
-        )}
-
-        {up === false && ENGINE_IS_LOCAL && (
-          <div className={cn(CARD, "mt-8 p-5")} role="status">
-            <h2 className="font-display text-lg font-bold text-[#131316]">The engine isn't running</h2>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-              This page talks to the Graphsight API on your own machine, at <span translate="no" className="font-mono">{API_BASE}</span>. Start
-              it, then reload. If your browser asks to let this site reach your local network, allow it.
+              This is a recording. To load your own repository here, start the engine at{" "}
+              <span translate="no" className="font-mono">{API_BASE}</span> and reload. If your browser asks to let this
+              page reach your local network, allow it.
             </p>
             <pre translate="no" className="mt-3 overflow-x-auto rounded-lg bg-[#131316] p-3 font-mono text-[12px] leading-relaxed text-zinc-100">
 {`cd backend
 python -m uvicorn api:app --port 8000`}
             </pre>
-            <p className="mt-3 text-sm text-zinc-600">
-              No backend handy?{" "}
-              <Link to="/memory/preview" className="font-bold text-emerald-700 underline-offset-2 hover:underline">
-                Open the sample trace
-              </Link>
-              , which runs on mock data.
-            </p>
           </div>
         )}
+
+        {up === false && <RecordedDemo />}
 
         {up && (
           <div className="mt-8 space-y-6">
@@ -423,28 +275,7 @@ python -m uvicorn api:app --port 8000`}
                     <span translate="no" className="font-mono font-bold">{graph.repo}</span> is loaded,{" "}
                     {graph.source === "github" ? `read live from GitHub in ${graph.fetch_seconds}s` : "from a frozen snapshot"}, built in {graph.build_seconds}s.
                   </p>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <Stat label="Records read" value={String(graph.records.pulls + graph.records.issues + graph.records.commits)} />
-                    <Stat label="Nodes" value={String(graph.nodes)} />
-                    <Stat label="Typed edges" value={String(graph.edges)} />
-                    <Stat label="Vector size" value="384" />
-                  </dl>
-                  <table className="mt-4 w-full text-left text-[13px]">
-                    <caption className="pb-1.5 text-left text-[12px] font-bold uppercase tracking-wider text-zinc-500">Edges by relation</caption>
-                    <tbody>
-                      {relations.map(([name, count]) => (
-                        <tr key={name}>
-                          <th scope="row" translate="no" className="w-28 py-1 pr-3 font-mono text-[12px] font-bold text-[#131316]">{name}</th>
-                          <td className="py-1">
-                            <span className="flex items-center gap-2">
-                              <span aria-hidden className="h-2.5 rounded-sm bg-emerald-600" style={{ width: `${Math.max(2, (count / widest) * 70)}%` }} />
-                              <span className="font-mono text-[12px] text-zinc-700">{count}</span>
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <GraphStats graph={graph} />
                 </div>
               )}
             </Step>

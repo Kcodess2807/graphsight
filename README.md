@@ -20,7 +20,7 @@ it, in which PR, to fix which issue, and what your team said about it.
   the same graph.
 - **Local.** One file on your disk. No account, no API key, no telemetry.
 
-[Try it in the browser](https://graphsight.vercel.app/demo) ·
+[See it in the browser](https://graphsight.vercel.app/demo) ·
 [Use it in your agent](#use-it-in-claude-code-cursor-or-any-mcp-client) ·
 [Add Jira or Slack](#bring-in-jira-slack-linear-or-anything-else) ·
 [From Python](#use-it-from-python) ·
