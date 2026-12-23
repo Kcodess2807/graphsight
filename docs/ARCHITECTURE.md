@@ -301,7 +301,10 @@ cd ../frontend; npm install; npm run dev
 | `POST /api/demo/ingest` · `/remember` · `/retract` | Load a repo and teach it facts, for one visitor |
 | `GET /api/health` | Status and node count |
 
-The `/demo` page sends an `X-Graph-Visitor` id, and each visitor gets a graph of their own. The 100
+On the public website `/demo` is a recording of real answers, made by `demo/record_demo.py`, and calls
+no server. On your own machine it uses this API when it's running.
+
+That live page sends an `X-Graph-Visitor` id, and each visitor gets a graph of their own. The 100
 most recent are kept, until the server restarts. Without the header, requests read the graph in
 `GRAPHSIGHT_DB_PATH`, which the API never writes facts to.
 
