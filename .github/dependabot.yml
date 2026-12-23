@@ -1,0 +1,11 @@
+# One grouped pull request a month for each, so updates don't pile up.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: monthly }
+    groups: { frontend: { patterns: ["*"], update-types: [minor, patch] } }

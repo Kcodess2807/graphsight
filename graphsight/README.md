@@ -12,10 +12,11 @@ connected? Most stacks make you dig through logs. Graphsight renders the run
 as an **interactive graph in your browser**, one command, zero dependencies,
 nothing leaves your machine.
 
-![Graphsight showing a retrieved-but-unused document](https://raw.githubusercontent.com/Kcodess2807/graphsight/main/docs/media/retrieved-vs-used.gif)
+![Graphsight's viewer: the agent's answer cites PR #4102, while PR #4977 is marked as having no trace in the answer](https://raw.githubusercontent.com/Kcodess2807/graphsight/main/docs/media/trace-viewer.png)
 
-*A real run. `PR #101` scored **0.910**, the highest of anything retrieved, and the answer
-never used it. `PR #412` scored **0.340** and is the one that answered.*
+*The [bundled example](https://github.com/Kcodess2807/graphsight/blob/main/graphsight-langgraph/example/failure_demo.py). The agent
+blamed `PR #4102`, its top match at **0.91**, merged 8 months ago. The real cause, `PR #4977`, was
+retrieved too, at **0.34**, and never used.*
 
 **Jump to:** [start here](#start-here) ·
 [retrieved vs. used](#retrieved-vs-used) ·
