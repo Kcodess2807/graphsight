@@ -151,7 +151,7 @@ function RankedView({ onPick, selected }: { onPick: (n: XrayNode) => void; selec
               <Icon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-bold text-[#131316]">{n.label}</span>
+              <span className="block break-words text-[13px] font-bold text-[#131316]">{n.label}</span>
               {n.verdict === "trap" && (
                 <span className="block text-[12px] font-medium text-red-600">
                   The model trusted this. It shipped 8 months ago.

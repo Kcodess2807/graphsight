@@ -216,7 +216,7 @@ export function DemoPage() {
               <span translate="no" className="font-mono">{API_BASE}</span> and reload. If your browser asks to let this
               page reach your local network, allow it.
             </p>
-            <pre translate="no" className="mt-3 overflow-x-auto rounded-lg bg-[#131316] p-3 font-mono text-[12px] leading-relaxed text-zinc-100">
+            <pre translate="no" tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-[#131316] p-3 font-mono text-[12px] leading-relaxed text-zinc-100">
 {`cd backend
 python -m uvicorn api:app --port 8000`}
             </pre>

@@ -236,9 +236,9 @@ function Bars({ title, note, total, bars }: { title: string; note: string; total
       <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">{note}</p>
       <dl className="mt-5 space-y-3">
         {bars.map((b) => (
-          <div key={b.label} className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-3">
+          <div key={b.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[7.5rem_1fr_3.5rem]">
             <dt className={cn("text-[13px]", b.ours ? "font-bold text-[#131316]" : "text-zinc-600")}>{b.label}</dt>
-            <span className="h-5 overflow-hidden rounded border border-[#131316] bg-white" aria-hidden="true">
+            <span className="order-last col-span-2 h-5 overflow-hidden rounded border border-[#131316] bg-white sm:order-none sm:col-span-1" aria-hidden="true">
               <span
                 className="block h-full"
                 style={{ width: `${(b.value / total) * 100}%`, backgroundColor: b.ours ? EMERALD : "#D4D4D8" }}

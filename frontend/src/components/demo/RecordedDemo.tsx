@@ -87,7 +87,7 @@ export function RecordedDemo() {
       </Step>
 
       <Step n={4} title="Ask about your own repository" sub="Install it in Claude Code, then ask your agent. It runs on your machine and needs no API key. You need uv installed.">
-        <pre translate="no" className="overflow-x-auto rounded-lg bg-[#131316] p-3 font-mono text-[12px] leading-relaxed text-zinc-100">
+        <pre translate="no" tabIndex={0} className="overflow-x-auto rounded-lg bg-[#131316] p-3 font-mono text-[12px] leading-relaxed text-zinc-100">
 {`claude plugin marketplace add Kcodess2807/graphsight
 claude plugin install graphsight@graphsight`}
         </pre>

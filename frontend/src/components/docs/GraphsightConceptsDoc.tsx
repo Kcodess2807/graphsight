@@ -401,7 +401,7 @@ export default function GraphsightConceptsDoc() {
               before fusing into a fully-traced answer.
             </p>
           </div>
-          <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-white p-4 shadow-soft sm:p-6">
+          <div tabIndex={0} role="group" aria-label="Architecture diagram" className="not-prose overflow-x-auto rounded-2xl border border-border bg-white p-4 shadow-soft sm:p-6">
             <div className="min-w-[680px]" dangerouslySetInnerHTML={{ __html: architectureSvg }} />
           </div>
         </Section>
