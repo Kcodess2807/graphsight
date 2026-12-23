@@ -12,3 +12,10 @@ body:
     attributes:
       label: What would help?
       description: Leave blank if you're not sure.
+  - type: textarea
+    attributes:
+      label: Diagram, or before and after
+      description: >-
+        If you can, show how it would work with a small Mermaid diagram. For an optimization, give today's
+        number and what you're aiming for.
+        [Examples to copy](https://github.com/Kcodess2807/graphsight/blob/main/CONTRIBUTING.md#show-what-you-mean).

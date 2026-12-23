@@ -76,6 +76,49 @@ Stuck? Paste the error in a comment on your pull request and we'll help.
   question, and what it should have said.
 - **The used/unused check.** It is word overlap with a 0.2 threshold, so paraphrases fool it.
 
+## Show what you mean
+
+This applies to issues, feature ideas and pull requests. Skip it for typos and one-line fixes.
+
+**Changing how something works? Add a small diagram.** GitHub draws
+[Mermaid](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)
+for you. Paste this and change it:
+
+````markdown
+```mermaid
+flowchart LR
+  A[Server starts] --> B{--refresh given?}
+  B -- yes --> D[Read GitHub]
+  B -- no --> C{Last read over 24h ago?}
+  C -- yes --> D
+  C -- no --> E[Use saved data]
+```
+````
+
+It looks like this:
+
+```mermaid
+flowchart LR
+  A[Server starts] --> B{--refresh given?}
+  B -- yes --> D[Read GitHub]
+  B -- no --> C{Last read over 24h ago?}
+  C -- yes --> D
+  C -- no --> E[Use saved data]
+```
+
+**Making something faster, smaller or more accurate? Show before and after.** Measure both the same
+way, and say how. In an issue, give the "before" number and what you're aiming for.
+
+```markdown
+| | Before | After |
+|---|---|---|
+| Time to load 200 PRs | | |
+
+Measured with: the command, the repo and your machine
+```
+
+**Changing how something looks?** Add a screenshot of before and after.
+
 ## Pull requests
 
 - Fork the repo and work on a new branch, not on your fork's `main`. Otherwise your next pull request
