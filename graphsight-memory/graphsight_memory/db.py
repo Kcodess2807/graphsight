@@ -382,7 +382,7 @@ class TraceDB:
         with self._lock.write():
             self._rebuild_vector_index()
 
-    def _rebuild_vector_index(self) -> None:
+    def drop_vector_index(self) -> None:
         self._load_vector_extension()
         try:
             self.execute(
@@ -391,6 +391,9 @@ class TraceDB:
             )
         except Exception:  # noqa: BLE001 — no index to drop on first build
             pass
+
+    def _rebuild_vector_index(self) -> None:
+        self.drop_vector_index()
         self.execute(
             f"CALL CREATE_VECTOR_INDEX('{config.NODE_TABLE}', "
             f"'{config.VECTOR_INDEX}', 'embedding', metric := '{config.VECTOR_METRIC}');"
