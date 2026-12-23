@@ -43,17 +43,32 @@ def load_corpus(name: str) -> dict:
 
 def load_questions(name: str) -> list[str]:
     """Choose a stable sample of answerable, standalone evaluation questions."""
-    tasks_path = HERE / "tasks" / f"{name}.jsonl"
-    if not tasks_path.is_file():
-        raise FileNotFoundError(
-            f"No question file found for {name!r}: {tasks_path}"
-        )
+    # Some corpora use a different task-file name, and task files are a mix
+    # of JSON arrays and JSONL records.
+    task_names = {
+        "home_assistant_core": "home_assistant_gh",
+    }
+    task_name = task_names.get(name, name)
+    tasks_dir = HERE / "tasks"
+    jsonl_path = tasks_dir / f"{task_name}.jsonl"
+    json_path = tasks_dir / f"{task_name}.json"
 
-    tasks = [
-        json.loads(line)
-        for line in tasks_path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    if jsonl_path.is_file():
+        tasks = [
+            json.loads(line)
+            for line in jsonl_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        tasks_path = jsonl_path
+    elif json_path.is_file():
+        tasks = json.loads(json_path.read_text(encoding="utf-8"))
+        tasks_path = json_path
+    else:
+        expected = f"{jsonl_path.name} or {json_path.name}"
+        raise FileNotFoundError(
+            f"No question file found for {name!r}. Expected {expected} "
+            f"in {tasks_dir}."
+        )
 
     # Follow-ups rely on an earlier seed interaction; unanswerable questions
     # test absence of evidence rather than retrieval performance.
