@@ -214,8 +214,8 @@ function CopyContextButton({ text }: { text: string }) {
         aria-label={status === "copy" ? "Copy context" : status}
         onClick={handleCopy}
         className={cn(
-          "inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5",
-          "font-mono text-[11px] font-medium uppercase tracking-wide text-zinc-600",
+          "inline-flex min-h-6 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5",
+          "font-mono text-[12px] font-medium uppercase tracking-wide text-zinc-600",
           "transition-colors hover:border-[#131316] hover:text-[#131316]",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#131316]"
         )}
