@@ -299,6 +299,23 @@ $0.00130.
 | `with-titles` | Embed PR and issue titles, attach their text to the typed node | 60/81, but lookups fell to 15/20 |
 | `linked-ids` | Find `PR #N` and `Issue #N` by exact match, fixing that regression | 69/81 |
 
+## Benchmark load and question latency
+
+Measure how long a snapshot takes to load and how long retrieval takes for a
+stable sample of up to 20 standalone questions. No API key is needed.
+
+Run from `backend/`:
+
+```bash
+python eval/time_load.py pallets_click
+python eval/time_load.py home_assistant_core
+```
+
+The script uses a temporary database, so it does not change an existing store.
+The question sample is deterministic across runs. The embedding model is
+warmed up before the snapshot-load timer starts, so model initialisation is
+excluded from the load measurement. Gzipped snapshots are read directly.
+
 ## Run it
 
 Free, no API key, from `backend/`:
