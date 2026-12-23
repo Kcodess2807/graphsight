@@ -312,9 +312,9 @@ python eval/time_load.py home_assistant_core
 ```
 
 The script uses a temporary database, so it does not change an existing store.
-The question sample is deterministic across runs. The first run may download
-the embedding model; that one-time setup is separate from the measured load
-time. Gzipped snapshots are read directly.
+The question sample is deterministic across runs. The embedding model is
+warmed up before the snapshot-load timer starts, so model initialisation is
+excluded from the load measurement. Gzipped snapshots are read directly.
 
 ## Run it
 
