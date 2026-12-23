@@ -1,10 +1,15 @@
+<p align="center">
+  <a href="https://graphsight.vercel.app"><img src="docs/media/banner.jpg" alt="Graphsight: project memory for coding agents. Behind it, Home Assistant's pull requests, issues and files drawn as one graph." width="100%"></a>
+</p>
+
 # Graphsight
 
 **Project memory for coding agents.** Your agent can read the code. Graphsight tells it who changed
 it, in which PR, to fix which issue, and what your team said about it.
 
 [![CI](https://github.com/Kcodess2807/graphsight/actions/workflows/ci.yml/badge.svg)](https://github.com/Kcodess2807/graphsight/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/graphsight.svg)](https://pypi.org/project/graphsight/)
+[![PyPI](https://img.shields.io/pypi/v/graphsight-memory.svg?label=graphsight-memory)](https://pypi.org/project/graphsight-memory/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://pypi.org/project/graphsight-memory/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 - **Read from GitHub's records, not guessed.** Authors, reviews, touched files and "Fixes #12"
@@ -165,11 +170,15 @@ match. [Method and every result](backend/eval/README.md).
 | Lookups in GitHub history (click and pytest, 175 tasks) | **153** | 157 keyword search (BM25), 88 vector search |
 | Finding the right records in a big repo (ruff and home-assistant, 243 questions) | **243** | 208 keyword search (BM25) |
 
+It also keeps prompts small. On pytest, 94 questions averaged **10,637** tokens each with Graphsight,
+against 82,713 for pasting in the whole history. Pasting got 91 right and Graphsight got 85.
+
 The last row checks retrieval only: the answer was in the text Graphsight returned. No model has
 answered those questions yet, and both sides searched the same snapshot, which was missing some PRs. [How that was tested](backend/eval/README.md#large-repos-does-retrieval-still-find-the-answer).
 
 Where it doesn't help yet:
 
+- **It hasn't been shown to save tokens over an agent using `gh`.** In a small partial test it used more.
 - **On plain lookups it ties keyword search.** The gain is in questions that join two facts.
 - **On a small repo you don't need it.** Putting the whole snapshot in the prompt did as well or
   better, 170 of 175.
@@ -192,6 +201,6 @@ Studio locally.
 ## Contributing
 
 Issues and PRs are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the tests and good
-places to start. Report security problems through [SECURITY.md](SECURITY.md).
+places to start, and there is a [code of conduct](CODE_OF_CONDUCT.md). Report security problems through [SECURITY.md](SECURITY.md).
 
 MIT, see [LICENSE](LICENSE).

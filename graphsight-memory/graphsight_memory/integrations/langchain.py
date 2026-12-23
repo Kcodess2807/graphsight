@@ -32,7 +32,7 @@ def format_page_content(node: RoutedNode, seen_chunk_ids: set[str] | None = None
     return content
 
 
-class TraceRAGRetriever(BaseRetriever):
+class GraphsightRetriever(BaseRetriever):
     """Retriever that wraps TraceRouter over the .lbug graph."""
 
     model_config = {"arbitrary_types_allowed": True}
@@ -41,7 +41,7 @@ class TraceRAGRetriever(BaseRetriever):
     k: int = config.TOP_K_VECTOR
 
     @classmethod
-    def from_db(cls, db: TraceDB, k: int = config.TOP_K_VECTOR) -> "TraceRAGRetriever":
+    def from_db(cls, db: TraceDB, k: int = config.TOP_K_VECTOR) -> "GraphsightRetriever":
         return cls(router=TraceRouter(db), k=k)
 
     def _get_relevant_documents(
@@ -70,3 +70,6 @@ class TraceRAGRetriever(BaseRetriever):
                 },
             ))
         return docs
+
+
+TraceRAGRetriever = GraphsightRetriever  # old name, kept for existing imports

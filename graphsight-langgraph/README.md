@@ -328,7 +328,6 @@ stay thin.
 
 - Source & issue tracker: [github.com/Kcodess2807/graphsight](https://github.com/Kcodess2807/graphsight)
 - The viewer: [graphsight on PyPI](https://pypi.org/project/graphsight/)
-- Beta test script: [BETA.md](https://github.com/Kcodess2807/graphsight/blob/main/BETA.md)
 
 ## License
 

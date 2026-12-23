@@ -1,4 +1,4 @@
-"""Pull closed GitHub PRs into the TraceRAG graph.
+"""Pull closed GitHub PRs into the Graphsight graph.
 
     python scripts/ingest_github.py --repo langchain-ai/langchain
     python scripts/ingest_github.py --repo owner/repo --limit 100 --reset
@@ -38,7 +38,7 @@ from graphsight_memory.github import (  # noqa: E402
 from graphsight_memory.github_graph import GitHubGraphBuilder       # noqa: E402
 from ingest import ingest_text                     # noqa: E402
 
-logger = logging.getLogger("tracerag.github")
+logger = logging.getLogger("graphsight.github")
 
 _MD_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -72,7 +72,7 @@ def repo_db_path(repo: str, graphs_dir: Path) -> Path:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Ingest closed GitHub PRs into TraceRAG.")
+    p = argparse.ArgumentParser(description="Ingest closed GitHub PRs into Graphsight.")
     p.add_argument("--repo", nargs="+", required=True,
                    help='One or more repos, e.g. "pallets/flask psf/requests".')
     p.add_argument("--limit", type=int, default=50,

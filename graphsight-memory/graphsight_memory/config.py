@@ -1,4 +1,4 @@
-"""Central configuration for TraceRAG."""
+"""Central configuration for Graphsight."""
 
 from __future__ import annotations
 
@@ -13,10 +13,15 @@ try:
 except ImportError:
     pass
 
-DB_PATH = Path(os.getenv("TRACERAG_DB_PATH", "memory.lbug"))
+def _env(name: str, default: str | None = None) -> str | None:
+    # TRACERAG_ is the project's old name; settings made with it keep working
+    return os.getenv("GRAPHSIGHT_" + name, os.getenv("TRACERAG_" + name, default))
 
 
-EMBED_MODEL = os.getenv("TRACERAG_EMBED_MODEL", "all-MiniLM-L6-v2")
+DB_PATH = Path(_env("DB_PATH", "memory.lbug"))
+
+
+EMBED_MODEL = _env("EMBED_MODEL", "all-MiniLM-L6-v2")
 EMBED_DIM = 384  # must match the FLOAT[384] schema column
 
 # Concurrency: LadybugDB parallelizes reads across connections (it releases the
@@ -37,7 +42,7 @@ MAX_QUERY_CHARS = 2000
 
 # CORS allow-list. "*" (default) accepts any origin — fine for local/dev. In
 # production set CORS_ORIGINS to your frontend origin(s), comma-separated,
-# e.g. "https://tracerag.vercel.app".
+# e.g. "https://graphsight.vercel.app".
 CORS_ORIGINS = [
     o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
 ] or ["*"]
@@ -45,10 +50,10 @@ CORS_ORIGINS = [
 # MCP (Model Context Protocol) server — exposes the retrieval engine to IDE
 # agents (Cursor, Claude Desktop) as typed, read-only semantic tools, never raw
 # Cypher. Mounted as an ASGI sub-app on the FastAPI instance. Disable by setting
-# TRACERAG_MCP_ENABLED=0. The knobs below bound each tool's payload/cost so an
+# GRAPHSIGHT_MCP_ENABLED=0. The knobs below bound each tool's payload/cost so an
 # agent can't walk the whole graph or dump every document in one call.
-MCP_ENABLED = os.getenv("TRACERAG_MCP_ENABLED", "1") not in ("0", "false", "False")
-MCP_MOUNT_PATH = os.getenv("TRACERAG_MCP_MOUNT_PATH", "/mcp")
+MCP_ENABLED = _env("MCP_ENABLED", "1") not in ("0", "false", "False")
+MCP_MOUNT_PATH = _env("MCP_MOUNT_PATH", "/mcp")
 MCP_MAX_HOPS = 4       # trace_impact depth ceiling
 MCP_MAX_IMPACT = 50  # blast-radius payload cap
 MCP_MAX_CANDIDATES = 10  # find_entity cap
@@ -65,18 +70,16 @@ MCP_SEED_MAX_DEGREE = 200
 # cosine similarity, treat the name as unresolved (tell the agent to use
 # find_entity) rather than tracing a spurious weak match.
 # write tools (remember, forget) only exist when this is set; every call must pass it
-MCP_WRITE_TOKEN = os.getenv("TRACERAG_MCP_WRITE_TOKEN") or None
+MCP_WRITE_TOKEN = _env("MCP_WRITE_TOKEN") or None
 MCP_RESOLVE_MIN_SIM = 0.40
 
-# The org every request maps to. Single tenant; the multi-tenant control plane
-# lives on the saas-control-plane branch.
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "anthropic/claude-haiku-5.5")
 OPENROUTER_SITE_URL = os.getenv("OPENROUTER_SITE_URL",
                                 "https://github.com/Kcodess2807/graphsight")
-OPENROUTER_APP_TITLE = os.getenv("OPENROUTER_APP_TITLE", "TraceRAG")
+OPENROUTER_APP_TITLE = os.getenv("OPENROUTER_APP_TITLE", "Graphsight")
 
 # groq for the latency-critical router intent call; falls back to openrouter if unset
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -124,8 +127,8 @@ SEED_TEXT_CHARS = 1200    # records the question is about
 LINKED_TEXT_CHARS = 160   # records reached from them: the title and a line
 
 
-GLINER_MODEL = os.getenv("TRACERAG_GLINER_MODEL", "urchade/gliner_medium-v2.1")
-SPACY_MODEL = os.getenv("TRACERAG_SPACY_MODEL", "en_core_web_sm")
+GLINER_MODEL = _env("GLINER_MODEL", "urchade/gliner_medium-v2.1")
+SPACY_MODEL = _env("SPACY_MODEL", "en_core_web_sm")
 
 ENTITY_LABELS = ["Person", "Service", "Library", "Ticket", "PR", "Team", "Tool"]
 
@@ -179,7 +182,7 @@ AGENT_FACT_WEIGHT = 0.6
 # Recency: score *= 0.5 ** (age_days / half_life) — at half_life days an item
 # keeps half its score. Incidents go stale in weeks, service definitions in a
 # year, so the half-life is per entity type.
-RECENCY_ENABLED = os.getenv("TRACERAG_RECENCY", "1") not in ("0", "false", "False")
+RECENCY_ENABLED = _env("RECENCY", "1") not in ("0", "false", "False")
 RECENCY_HALF_LIFE_DAYS = {
     "Ticket": 21.0,
     "Issue": 21.0,

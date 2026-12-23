@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# --- TraceRAG data store (incl. LadybugDB WAL / sidecar files) ---
+# --- Data store (incl. LadybugDB WAL / sidecar files) ---
 *.lbug
 *.lbug.wal
 *.lbug-shm

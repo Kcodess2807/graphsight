@@ -304,7 +304,7 @@ steps were still stubs when it was moved off `main`.
 | `POST /api/answer` | Streamed, grounded answer with citations |
 | `GET/POST /api/graphs` · `/switch` | List and hot-swap the active `.lbug` |
 | `POST /api/summarize` | One-sentence node summary (server-cached) |
-| `/mcp` | MCP over HTTP: `trace_impact` · `search_context` · `find_entity`. `remember` and `forget` exist only when `TRACERAG_MCP_WRITE_TOKEN` is set |
+| `/mcp` | MCP over HTTP: `trace_impact` · `search_context` · `find_entity`. `remember` and `forget` exist only when `GRAPHSIGHT_MCP_WRITE_TOKEN` is set |
 
 ## Known gaps
 

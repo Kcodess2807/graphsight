@@ -1,4 +1,4 @@
-"""Data-integrity linter for the TraceRAG graph.
+"""Data-integrity linter for the Graphsight graph.
 
     python scripts/audit_data.py [--db memory.lbug] [--alias-threshold 0.85] [--json report.json]
 """
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from graphsight_memory import config                      # noqa: E402
 from graphsight_memory.db import TraceDB                   # noqa: E402
 
-logger = logging.getLogger("tracerag.audit")
+logger = logging.getLogger("graphsight.audit")
 
 _OWNABLE_TYPES = ("Service", "Repo", "Ticket", "PR", "Tool")
 _OWNER_TYPES = ("Person", "Team")
@@ -95,7 +95,7 @@ def _section(title: str, items: list, render) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="TraceRAG data-integrity linter.")
+    p = argparse.ArgumentParser(description="Graphsight data-integrity linter.")
     p.add_argument("--db", type=Path, default=config.DB_PATH)
     p.add_argument("--alias-threshold", type=float, default=config.DEEP_MERGE_THRESHOLD,
                    help="Cosine >= this between distinct nodes flags alias drift.")
@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         db.close()
 
-    print(f"\nTraceRAG data audit — {args.db}  ({total_nodes} entities)")
+    print(f"\nGraphsight data audit — {args.db}  ({total_nodes} entities)")
     _section("ORPHANED NODES (0 RELATES_TO edges)", orphaned,
              lambda r: f'{r["label"]!r} ({r["type"]})  id={r["id"]}')
     _section("CONFLICTING OWNERSHIP (>1 Person/Team)", conflicts,
