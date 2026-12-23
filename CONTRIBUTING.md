@@ -7,7 +7,9 @@ Bug reports, fixes and adapters are all welcome, and so are first-time contribut
 1. **Find or open an issue.** Check that nobody has reported it already.
 2. **Wait for the `accepted` label.** It means we agree the change is wanted. A pull request without
    an accepted issue may be closed, however good the code is. Typos and broken links don't need one.
-3. **Say you're taking it** in a comment, so two people don't do the same work.
+3. **Say you're taking it** in a comment and wait to be assigned, so two people don't do the same
+   work. Take one issue at a time until your first pull request is merged. If you go quiet for about
+   a week we'll check in, and may then pass the issue on.
 4. **Keep to 3 open pull requests**, drafts included. GitHub blocks a fourth until one of yours is
    merged or closed. This keeps reviews quick for everyone.
 5. **One change per pull request**, linked to its issue with `Fixes #12`.
