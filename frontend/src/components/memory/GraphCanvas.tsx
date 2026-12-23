@@ -211,15 +211,21 @@ function CanvasInner({ trace, tracing, focusNode, onSelectNode, readOnly }: Grap
 
       {/* zoom cluster — hard-shadow card, bottom right */}
       <div className="absolute bottom-5 right-5 z-20 flex flex-col overflow-hidden rounded-lg border border-[#131316] bg-white shadow-[2px_3px_0_0_#131316]">
-        <CanvasButton label="Zoom in" onClick={() => zoomIn({ duration: 200 })}>
+        <CanvasButton
+          label="Zoom in"
+          onClick={() => zoomIn({ duration: reduceMotion ? 0 : 200 })}
+        >
           <Plus aria-hidden="true" className="h-3.5 w-3.5" />
         </CanvasButton>
-        <CanvasButton label="Zoom out" onClick={() => zoomOut({ duration: 200 })}>
+        <CanvasButton
+          label="Zoom out"
+          onClick={() => zoomOut({ duration: reduceMotion ? 0 : 200 })}
+        >
           <Minus aria-hidden="true" className="h-3.5 w-3.5" />
         </CanvasButton>
         <CanvasButton
           label="Fit view"
-          onClick={() => fitView({ padding: 0.25, duration: 500 })}
+          onClick={() => fitView({ padding: 0.25, duration: reduceMotion ? 0 : 500 })}
         >
           <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />
         </CanvasButton>
