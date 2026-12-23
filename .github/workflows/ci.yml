@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: install engine test deps
-        run: pip install -e ./graphsight-memory pytest tqdm fastapi slowapi httpx openai
+        run: pip install -e ./graphsight-memory pytest tqdm fastapi slowapi httpx openai langchain-core
       - name: run graphsight-memory tests
         run: pytest -q graphsight-memory/tests
       # named explicitly: the rest of backend/tests needs the full API stack
