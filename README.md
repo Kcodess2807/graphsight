@@ -53,7 +53,7 @@ Or *"what changed recently?"*
 
 Without `owner/name`, it uses the GitHub `origin` of the folder it starts in. The first run
 downloads a 90 MB embedding model and reads the newest 20 PRs and issues, so the first answer comes
-within a minute or so. The rest load in the background, which can take several minutes on a busy repo,
+within a minute or so. The rest load in the background, which can take a few minutes on a busy repo,
 and answers say so until it's done.
 
 **Log in to GitHub if you can.** If you use the [GitHub CLI](https://cli.github.com) (`gh auth login`),
@@ -176,13 +176,26 @@ against 82,713 for pasting in the whole history. Pasting got 91 right and Graphs
 The last row checks retrieval only: the answer was in the text Graphsight returned. No model has
 answered those questions yet, and both sides searched the same snapshot, which was missing some PRs. [How that was tested](backend/eval/README.md#large-repos-does-retrieval-still-find-the-answer).
 
+**Against an agent using `gh` and git**, on one busy private repo and one small model (Claude Haiku 5.5),
+Graphsight read 58% fewer tokens with similar accuracy:
+
+| 56 questions about GitHub history | Graphsight | `gh` and git |
+|---|---|---|
+| Correct | 51 | **53** |
+| Tokens read per question, average | **7,553** | 17,869 |
+
+It is one repo, so don't expect the same saving on yours. [How it was tested, and its flaws](backend/eval/README.md#against-an-agent-using-gh-and-git).
+
 Where it doesn't help yet:
 
-- **It hasn't been shown to save tokens over an agent using `gh`.** In a small partial test it used more.
+- **Simple lookups cost about the same as `gh`.** The saving is in questions about a file's history.
+  An earlier, unfinished test on home-assistant had Graphsight using more tokens.
+- **It only knows the PRs it has read**, the newest 200 by default. Older ones are missed.
 - **On plain lookups it ties keyword search.** The gain is in questions that join two facts.
 - **On a small repo you don't need it.** Putting the whole snapshot in the prompt did as well or
   better, 170 of 175.
-- **Big repos are slow to load.** Reading 500 PRs into the graph took 2 to 12 minutes on a laptop.
+- **Big repos are slow to load.** 200 PRs from a repo with about 5,000 changed files took 2 minutes
+  19 seconds on a laptop.
 - **It doesn't read source code.** It covers history and team facts, and works beside tools that
   index code.
 
