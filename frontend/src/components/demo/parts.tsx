@@ -144,7 +144,7 @@ export function Answered({ trace, ms, answer, busy }: { trace: TraceResponse; ms
 
       <details className="rounded-lg border border-zinc-300 bg-white px-3 py-2">
         <summary className="cursor-pointer text-[13px] font-bold text-[#131316]">How each result was scored</summary>
-        <div className="mt-2 overflow-x-auto">
+        <div tabIndex={0} role="group" aria-label="Scores table" className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[30rem] text-left font-mono text-[12px]">
             <thead className="text-zinc-500">
               <tr>

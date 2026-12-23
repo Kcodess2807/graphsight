@@ -103,6 +103,7 @@ function WaitlistForm({ inputId, center }: { inputId: string; center?: boolean }
           id={inputId}
           ref={inputRef}
           type="email"
+          name="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@company.com"
@@ -729,19 +730,21 @@ function StarLink() {
       .catch(() => {});
   }, []);
 
+  const count = stars === null ? "" : Intl.NumberFormat("en", { notation: "compact" }).format(stars);
+
   return (
     <a
       href="https://github.com/Kcodess2807/graphsight"
       target="_blank"
       rel="noreferrer"
-      aria-label={`Star on GitHub${stars === null ? "" : `, ${stars} so far`}`}
+      aria-label={`Star${count && ` ${count}`} on GitHub`}
       className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border max-[359px]:hidden border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#131316] transition-colors duration-150 hover:border-[#131316]"
     >
       <Star aria-hidden="true" className="h-4 w-4 fill-[#C8F169]" strokeWidth={2} />
-      <span className="max-[399px]:hidden">Star</span>
-      {stars !== null && (
+      <span className="max-[399px]:hidden">Star</span>{" "}
+      {count && (
         <span className="border-zinc-300 tabular-nums min-[400px]:border-l min-[400px]:pl-1.5">
-          {Intl.NumberFormat("en", { notation: "compact" }).format(stars)}
+          {count}
         </span>
       )}
     </a>

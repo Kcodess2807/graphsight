@@ -45,11 +45,11 @@ function ContextBudget() {
   return (
     <div className="flex flex-col gap-2">
       {rows.map((r) => (
-        <div key={r.label} className="flex items-center gap-3">
+        <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:flex-nowrap">
           <span className="w-28 shrink-0 truncate font-mono text-[12px] text-zinc-500">
             {r.label}
           </span>
-          <span className="h-4 flex-1 overflow-hidden rounded border border-zinc-200 bg-white">
+          <span className="order-last h-4 basis-full overflow-hidden sm:order-none sm:flex-1 sm:basis-auto rounded border border-zinc-200 bg-white">
             <span
               className="block h-full"
               style={{
