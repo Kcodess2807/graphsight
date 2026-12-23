@@ -101,6 +101,9 @@ def benchmark(name: str) -> None:
     with tempfile.TemporaryDirectory(prefix="graphsight-eval-") as tmp:
         database_path = Path(tmp) / "benchmark.lbug"
         with Memory(database_path) as memory:
+            # Initialise the embedding model before timing snapshot loading.
+            memory.router.embed_query("warm up")
+
             start = time.perf_counter()
             memory.load(f"eval/{name}", corpus)
             load_seconds = time.perf_counter() - start
