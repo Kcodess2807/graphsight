@@ -57,22 +57,22 @@ function NodeRow({ delta }: { delta: NodeDelta }) {
       )}
     >
       <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border", style.well)}>
-        <Icon className={cn("h-4 w-4", style.glyph)} strokeWidth={2.25} />
+        <Icon aria-hidden="true" className={cn("h-4 w-4", style.glyph)} strokeWidth={2.25} />
       </span>
 
       <div className="min-w-0 flex-1 basis-40">
         <p className="break-words text-[13px] font-bold text-[#131316]">{node.label}</p>
-        <p className="font-mono text-[9.5px] uppercase tracking-[0.15em] text-zinc-500">{style.label}</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.15em] text-zinc-500">{style.label}</p>
       </div>
 
       {change === "kept" && other ? (
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[12px]">
           <span className={cn(scoreChanged ? "font-bold text-[#131316]" : "text-zinc-500")}>
             {fmtScore(node.score)} → {fmtScore(other.score)}
           </span>
           <span
             className={cn(
-              "rounded-xl border px-2 py-0.5 text-[10px] font-bold",
+              "rounded-xl border px-2 py-0.5 text-[12px] font-bold",
               usageChanged ? "border-[#131316] text-[#131316]" : "border-zinc-300 text-zinc-500"
             )}
             style={usageChanged ? { backgroundColor: LIME } : undefined}
@@ -83,11 +83,11 @@ function NodeRow({ delta }: { delta: NodeDelta }) {
       ) : (
         <span
           className={cn(
-            "flex shrink-0 items-center gap-1 rounded-full border border-[#131316] px-2 py-0.5 font-mono text-[10px] font-bold text-[#131316]",
+            "flex shrink-0 items-center gap-1 rounded-full border border-[#131316] px-2 py-0.5 font-mono text-[12px] font-bold text-[#131316]",
             change === "added" ? "bg-emerald-100" : "bg-red-100"
           )}
         >
-          {change === "added" ? <Plus className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
+          {change === "added" ? <Plus aria-hidden="true" className="h-3 w-3" /> : <Minus aria-hidden="true" className="h-3 w-3" />}
           {change === "added" ? "only in B" : "only in A"}
         </span>
       )}
@@ -104,11 +104,11 @@ function RunCard({
       onClick={onOpen}
       className="min-w-0 flex-1 break-words rounded-xl border border-[#131316] bg-white p-4 text-left shadow-[3px_4px_0_0_#131316] transition-transform duration-150 hover:-translate-y-0.5"
     >
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-500">
+      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.3em] text-zinc-500">
         run {tag}
       </p>
       <p className="mt-1 text-[13.5px] font-bold leading-snug text-[#131316]">{trace.query}</p>
-      <p className="mt-1.5 font-mono text-[10.5px] text-zinc-500">
+      <p className="mt-1.5 font-mono text-[12px] text-zinc-500">
         {label} · {trace.graph.nodes.length} nodes · {trace.graph.edges.length} edges ·{" "}
         {trace.metrics.queryTimeSec}s
       </p>
@@ -133,7 +133,7 @@ export function RunDiff({ a, b, onBack, onOpen }: RunDiffProps) {
           onClick={onBack}
           className="flex items-center gap-1.5 text-sm font-bold text-zinc-500 hover:text-[#131316]"
         >
-          <ArrowLeft className="h-4 w-4" /> run history
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" /> run history
         </button>
 
         <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-[#131316]">
@@ -150,14 +150,14 @@ export function RunDiff({ a, b, onBack, onOpen }: RunDiffProps) {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <RunCard tag="A" label={a.label} trace={a.trace} onOpen={() => onOpen(a.trace)} />
           <span className="hidden items-center sm:flex">
-            <ArrowRight className="h-5 w-5 text-zinc-500" />
+            <ArrowRight aria-hidden="true" className="h-5 w-5 text-zinc-500" />
           </span>
           <RunCard tag="B" label={b.label} trace={b.trace} onOpen={() => onOpen(b.trace)} />
         </div>
 
         {removed.length > 0 && (
           <section className="mt-8">
-            <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+            <h2 className="font-mono text-[12px] font-bold uppercase tracking-[0.25em] text-zinc-500">
               retrieved only in A
             </h2>
             <div className="mt-3 flex flex-col gap-2">
@@ -168,7 +168,7 @@ export function RunDiff({ a, b, onBack, onOpen }: RunDiffProps) {
 
         {added.length > 0 && (
           <section className="mt-8">
-            <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+            <h2 className="font-mono text-[12px] font-bold uppercase tracking-[0.25em] text-zinc-500">
               retrieved only in B
             </h2>
             <div className="mt-3 flex flex-col gap-2">
@@ -178,7 +178,7 @@ export function RunDiff({ a, b, onBack, onOpen }: RunDiffProps) {
         )}
 
         <section className="mt-8">
-          <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+          <h2 className="font-mono text-[12px] font-bold uppercase tracking-[0.25em] text-zinc-500">
             in both — score A → B · usage A → B
           </h2>
           <div className="mt-3 flex flex-col gap-2">

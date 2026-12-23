@@ -146,9 +146,9 @@ export function AppLayout({
           )}
         >
           {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4" />
+            <PanelLeftOpen aria-hidden="true" className="h-4 w-4" />
           ) : (
-            <PanelLeftClose className="h-4 w-4" />
+            <PanelLeftClose aria-hidden="true" className="h-4 w-4" />
           )}
         </button>
 

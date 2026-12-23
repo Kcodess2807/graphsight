@@ -64,7 +64,7 @@ function ChainStep({
 }) {
   return (
     <div className="flex shrink-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 shadow-soft">
-      <Icon className={cn("h-4 w-4", accent)} />
+      <Icon aria-hidden="true" className={cn("h-4 w-4", accent)} />
       <span className="whitespace-nowrap text-xs font-semibold text-zinc-800">
         {label}
       </span>
@@ -78,10 +78,10 @@ function WorkedExample() {
       {/* question */}
       <div className="flex items-center gap-3 border-b border-border bg-zinc-50/70 px-6 py-4">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-zinc-500 shadow-soft ring-1 ring-border">
-          <HelpCircle className="h-4.5 w-4.5" />
+          <HelpCircle aria-hidden="true" className="h-4.5 w-4.5" />
         </span>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-zinc-500">
             The question
           </p>
           <p className="font-medium text-zinc-900">
@@ -94,7 +94,7 @@ function WorkedExample() {
         {/* skimmer */}
         <div className="flex gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
-            <ScanSearch className="h-4 w-4" />
+            <ScanSearch aria-hidden="true" className="h-4 w-4" />
           </span>
           <div>
             <p className="text-sm font-semibold text-zinc-900">
@@ -114,7 +114,7 @@ function WorkedExample() {
         {/* string board chain */}
         <div className="flex gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600 ring-1 ring-cyan-100">
-            <Spline className="h-4 w-4" />
+            <Spline aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-zinc-900">
@@ -130,15 +130,15 @@ function WorkedExample() {
                 label="Error Log"
                 accent="text-rose-600"
               />
-              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-300" />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-300" />
               <ChainStep icon={Ticket} label="Ticket" accent="text-sky-500" />
-              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-300" />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-300" />
               <ChainStep
                 icon={GitPullRequest}
                 label="PR #402"
                 accent="text-emerald-500"
               />
-              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-300" />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-300" />
               <ChainStep icon={User} label="Priya (Dev)" accent="text-amber-500" />
             </div>
           </div>
@@ -147,10 +147,10 @@ function WorkedExample() {
         {/* answer */}
         <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4 ring-4 ring-emerald-500/5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 shadow-soft ring-1 ring-emerald-100">
-            <ShieldCheck className="h-5 w-5" />
+            <ShieldCheck aria-hidden="true" className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-emerald-700">
               The answer — with its receipts
             </p>
             <p className="font-semibold text-zinc-900">
@@ -183,13 +183,13 @@ function ConceptCard({
     indigo: {
       card: "bg-emerald-50/60 border-emerald-100 ring-emerald-500/10",
       chip: "bg-white text-emerald-600 ring-1 ring-emerald-100",
-      eyebrow: "text-emerald-600",
+      eyebrow: "text-emerald-700",
       glow: "bg-emerald-200/40",
     },
     cyan: {
       card: "bg-cyan-50/60 border-cyan-100 ring-cyan-500/10",
       chip: "bg-white text-cyan-600 ring-1 ring-cyan-100",
-      eyebrow: "text-cyan-600",
+      eyebrow: "text-cyan-700",
       glow: "bg-cyan-200/40",
     },
   }[accent];
@@ -217,12 +217,12 @@ function ConceptCard({
               styles.chip
             )}
           >
-            <Icon className="h-5 w-5" />
+            <Icon aria-hidden="true" className="h-5 w-5" />
           </span>
           <div>
             <p
               className={cn(
-                "text-[11px] font-semibold uppercase tracking-wider",
+                "text-[12px] font-semibold uppercase tracking-wider",
                 styles.eyebrow
               )}
             >
@@ -252,13 +252,14 @@ export default function GraphsightConceptsDoc() {
             to="/"
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Back to home
           </Link>
           <Wordmark />
         </div>
       </header>
 
+      <main tabIndex={-1} className="outline-none">
       {/* hero */}
       <div className="relative overflow-hidden border-b border-border">
         <div
@@ -276,7 +277,7 @@ export default function GraphsightConceptsDoc() {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           >
             <span className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-              <Sparkles className="h-3 w-3" />
+              <Sparkles aria-hidden="true" className="h-3 w-3" />
               Concepts · How it works
             </span>
             <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-[#131316] sm:text-5xl">
@@ -296,10 +297,10 @@ export default function GraphsightConceptsDoc() {
       </div>
 
       {/* body */}
-      <main tabIndex={-1} className="mx-auto max-w-4xl px-6 py-14 outline-none">
+      <div className="mx-auto max-w-4xl px-6 py-14">
         <article className="prose prose-zinc max-w-none prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mb-3 prose-h2:text-2xl prose-p:leading-relaxed prose-p:text-zinc-600 prose-strong:text-zinc-900 prose-em:text-zinc-700">
           <Section index={0}>
-            <h2>The Problem: AI That Guesses</h2>
+            <h2>The problem: AI that guesses</h2>
             <p>
               Most AI assistants — including tools like ChatGPT — are, underneath,
               extraordinarily sophisticated guessing machines. They predict the
@@ -327,7 +328,7 @@ export default function GraphsightConceptsDoc() {
           <Separator />
 
           <Section index={1}>
-            <h2>The Solution: An AI That Shows Its Work</h2>
+            <h2>The solution: an AI that shows its work</h2>
             <p>
               Graphsight changes the rules. Instead of letting the AI guess, it
               makes the AI behave like a <strong>meticulous investigator</strong>.
@@ -349,7 +350,7 @@ export default function GraphsightConceptsDoc() {
           <Separator />
 
           <Section index={2}>
-            <h2>The Two Brains</h2>
+            <h2>The two brains</h2>
             <p>
               Graphsight combines two complementary ways of “thinking,” working
               together like two specialists on the same case — the Skimmer and the
@@ -363,7 +364,7 @@ export default function GraphsightConceptsDoc() {
           <ConceptCard
             icon={ScanSearch}
             eyebrow="Vector Search"
-            title="🔍 The Skimmer"
+            title="The Skimmer"
             accent="indigo"
           >
             <p>
@@ -377,7 +378,7 @@ export default function GraphsightConceptsDoc() {
           <ConceptCard
             icon={Spline}
             eyebrow="Graph Traversal"
-            title="🧵 The String Board"
+            title="The String Board"
             accent="cyan"
           >
             <p>
@@ -392,7 +393,7 @@ export default function GraphsightConceptsDoc() {
         {/* architecture walkthrough */}
         <Section index={4} className="mt-12">
           <div className="prose prose-zinc mb-7 max-w-none prose-h2:mb-3 prose-h2:text-2xl prose-p:text-zinc-600">
-            <h2>The Architecture, End to End</h2>
+            <h2>The architecture, end to end</h2>
             <p>
               The complete system in a single view — ingestion building the
               graph, the one hybrid store that holds vectors and relationships
@@ -410,7 +411,7 @@ export default function GraphsightConceptsDoc() {
         {/* worked example */}
         <Section index={5}>
           <div className="prose prose-zinc mb-6 max-w-none prose-h2:mb-3 prose-h2:text-2xl prose-p:text-zinc-600">
-            <h2>Graphsight in Action</h2>
+            <h2>Graphsight in action</h2>
             <p>
               Here’s the whole machine working end to end on a single, real
               question — the Skimmer to find the starting point, the String Board
@@ -424,7 +425,7 @@ export default function GraphsightConceptsDoc() {
         <Section index={6} className="mt-12">
           <div className="flex items-start gap-4 rounded-xl border border-[#131316] bg-emerald-50/50 p-6 shadow-[3px_4px_0_0_#131316]">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-soft ring-1 ring-emerald-100">
-              <ShieldCheck className="h-5 w-5" />
+              <ShieldCheck aria-hidden="true" className="h-5 w-5" />
             </span>
             <div>
               <h3 className="text-base font-semibold text-zinc-900">
@@ -441,11 +442,12 @@ export default function GraphsightConceptsDoc() {
 
           <div className="mt-10 flex justify-center">
             <Link to="/" className={cn(BTN_PRIMARY, "flex items-center gap-2 px-6 py-2.5 text-sm")}>
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Back to home
             </Link>
           </div>
         </Section>
+      </div>
       </main>
     </div>
   );

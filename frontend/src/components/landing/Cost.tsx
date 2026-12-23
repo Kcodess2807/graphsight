@@ -31,7 +31,7 @@ function Row({ label, value, ours }: { label: string; value: number; ours?: bool
 
 export function Cost() {
   return (
-    <section id="cost" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-20">
+    <section id="cost" className="mx-auto max-w-6xl px-5 py-20">
       <SectionHead
         title="Where the tokens go"
         sub="An agent can read your code. It can’t remember your project. So it searches for the same history again, and each search is on your bill."
@@ -74,7 +74,7 @@ export function Cost() {
         </div>
       </Reveal>
 
-      <p className="mx-auto mt-6 max-w-3xl text-center text-[13.5px] leading-relaxed text-zinc-600">
+      <p className="mx-auto mt-6 max-w-3xl text-center text-[14px] leading-relaxed text-zinc-600">
         Gartner predicts AI coding will cost more than the average developer&rsquo;s salary by 2028. That is
         a global average of $2,000 a month.{" "}
         <a

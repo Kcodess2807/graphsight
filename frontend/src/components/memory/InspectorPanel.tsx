@@ -66,22 +66,22 @@ function InspectorContent({
             style.well
           )}
         >
-          <Icon className={cn("h-4.5 w-4.5", style.glyph)} />
+          <Icon aria-hidden="true" className={cn("h-4.5 w-4.5", style.glyph)} />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-sm font-bold text-[#131316]">
             {node.label}
           </h2>
-          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+          <p className="mt-0.5 font-mono text-[12px] uppercase tracking-widest text-zinc-500">
             {style.label} · <span className="break-all normal-case">{node.id}</span>
           </p>
         </div>
         <div className="flex shrink-0 gap-1">
           <IconButton label="Center in graph" onClick={() => onCenter(node.id)}>
-            <Crosshair className="h-3.5 w-3.5" />
+            <Crosshair aria-hidden="true" className="h-3.5 w-3.5" />
           </IconButton>
           <IconButton label="Close inspector" onClick={onClose}>
-            <X className="h-3.5 w-3.5" />
+            <X aria-hidden="true" className="h-3.5 w-3.5" />
           </IconButton>
         </div>
       </div>
@@ -125,7 +125,7 @@ function InspectorContent({
             <pre
               className={cn(
                 "mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl border border-zinc-200",
-                "bg-[#FAFAFB] p-3 font-mono text-[11px] leading-relaxed text-zinc-700"
+                "bg-[#FAFAFB] p-3 font-mono text-[12px] leading-relaxed text-zinc-700"
               )}
             >
               {node.meta.snippet}
@@ -165,7 +165,7 @@ function InspectorContent({
               "hover:-translate-y-0.5"
             )}
           >
-            <ExternalLink className="h-3.5 w-3.5" /> Open source
+            <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" /> Open source
           </a>
         </div>
       )}
@@ -175,7 +175,7 @@ function InspectorContent({
 
 function InspectorLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-500">
+    <h3 className="font-mono text-[12px] font-medium uppercase tracking-[0.2em] text-zinc-500">
       {children}
     </h3>
   );
@@ -195,7 +195,7 @@ function MetaRow({
       <dt className="shrink-0 text-zinc-500">{label}</dt>
       <dd
         className={cn(
-          "min-w-0 break-words text-right font-mono text-[11px]",
+          "min-w-0 break-words text-right font-mono text-[12px]",
           accent ? "font-bold text-emerald-700" : "text-zinc-700"
         )}
       >

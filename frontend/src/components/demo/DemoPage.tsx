@@ -24,7 +24,7 @@ import {
 } from "@/lib/api";
 
 const INPUT =
-  "w-full rounded-lg border border-[#131316] bg-white px-3 py-2 text-sm text-[#131316] placeholder:text-zinc-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:bg-zinc-100 disabled:text-zinc-500";
+  "w-full rounded-lg border border-[#131316] bg-white px-3 py-2 text-base text-[#131316] placeholder:text-zinc-500 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:bg-zinc-100 disabled:text-zinc-500";
 const BTN = cn(BTN_PRIMARY, "inline-flex min-h-10 items-center justify-center gap-2 px-4 text-sm disabled:cursor-not-allowed disabled:bg-zinc-400");
 const BTN_QUIET =
   "inline-flex min-h-10 items-center justify-center rounded-lg border border-[#131316] bg-white px-4 text-sm font-semibold text-[#131316] transition-colors duration-150 hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#131316] disabled:cursor-not-allowed disabled:border-zinc-300 disabled:text-zinc-400";
@@ -39,7 +39,7 @@ const message = (e: unknown) =>
 
 function Step({ n, title, sub, locked, children }: { n: number; title: string; sub: string; locked?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={`step-${n}`} className={cn(CARD, "p-5 sm:p-7", locked && "opacity-60")}>
+    <section aria-labelledby={`step-${n}`} className={cn(CARD, "p-5 sm:p-7", locked && "bg-zinc-50 shadow-none")}>
       <div className="flex items-start gap-3">
         <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#C8F169] font-mono text-sm font-bold text-[#131316]">
           {n}
@@ -65,7 +65,7 @@ function Problem({ children }: { children: ReactNode }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-zinc-300 bg-white px-3 py-2">
-      <dt className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{label}</dt>
+      <dt className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">{label}</dt>
       <dd className="mt-0.5 font-mono text-lg font-bold text-[#131316]">{value}</dd>
     </div>
   );
@@ -129,7 +129,7 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
           id={id}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Ask about this repository"
+          placeholder="Who reviewed the last PR?"
           autoComplete="off"
           className={INPUT}
         />
@@ -157,14 +157,14 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
             </p>
 
             <div className="rounded-lg border border-[#131316] bg-[#FAFAFB] px-4 py-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Answer</h3>
+              <h3 className="text-[12px] font-bold uppercase tracking-wider text-emerald-700">Answer</h3>
               <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed text-[#131316]">
                 {answer || (busy ? "Writing the answer from the facts below…" : "No answer came back. The facts below are what was retrieved.")}
               </p>
             </div>
 
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+              <h3 className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">
                 Facts given to the model ({facts.length})
               </h3>
               {facts.length === 0 ? (
@@ -177,7 +177,7 @@ function Ask({ suggestions, hint, onAsked }: { suggestions: string[]; hint?: str
                       className={cn("rounded-lg border px-2.5 py-2", f.remembered ? "border-emerald-600 bg-emerald-50" : "border-zinc-300 bg-white")}
                     >
                       <p translate="no" className="break-words font-mono text-[12px] font-bold leading-normal text-[#131316]">{f.text}</p>
-                      <p className="mt-0.5 text-[11px] text-zinc-600">
+                      <p className="mt-0.5 text-[12px] text-zinc-600">
                         {f.remembered ? (
                           <>
                             <span className="font-bold text-emerald-700">told to the agent</span>, source: {f.source || "unknown"}
@@ -309,20 +309,20 @@ export function DemoPage() {
   const canWrite = !!subject.trim() && !writing;
 
   return (
-    <main tabIndex={-1} className="m-light min-h-dvh bg-paper font-sans antialiased outline-none">
+    <div className="m-light min-h-dvh bg-paper font-sans antialiased">
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-5">
           <Link to="/" className="flex items-center gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#131316]">
             <LogoMark />
             <span className="text-[16px] font-bold tracking-tight text-[#131316]">Graphsight</span>
           </Link>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-600 hover:text-[#131316]">
+          <Link to="/" className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-zinc-600 hover:text-[#131316]">
             <ArrowLeft aria-hidden className="h-4 w-4" /> Home
           </Link>
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl px-5 py-10 sm:py-14">
+      <main tabIndex={-1} className="mx-auto max-w-4xl px-5 py-10 outline-none sm:py-14">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Try it</p>
         <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-[#131316] sm:text-4xl">
           Give it a repository, then{" "}
@@ -430,7 +430,7 @@ python -m uvicorn api:app --port 8000`}
                     <Stat label="Vector size" value="384" />
                   </dl>
                   <table className="mt-4 w-full text-left text-[13px]">
-                    <caption className="pb-1.5 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Edges by relation</caption>
+                    <caption className="pb-1.5 text-left text-[12px] font-bold uppercase tracking-wider text-zinc-500">Edges by relation</caption>
                     <tbody>
                       {relations.map(([name, count]) => (
                         <tr key={name}>
@@ -559,7 +559,7 @@ python -m uvicorn api:app --port 8000`}
             </Step>
           </div>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

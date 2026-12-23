@@ -46,7 +46,7 @@ function ContextBudget() {
     <div className="flex flex-col gap-2">
       {rows.map((r) => (
         <div key={r.label} className="flex items-center gap-3">
-          <span className="w-28 shrink-0 truncate font-mono text-[11px] text-zinc-500">
+          <span className="w-28 shrink-0 truncate font-mono text-[12px] text-zinc-500">
             {r.label}
           </span>
           <span className="h-4 flex-1 overflow-hidden rounded border border-zinc-200 bg-white">
@@ -60,7 +60,7 @@ function ContextBudget() {
           </span>
           <span
             className={cn(
-              "w-24 shrink-0 text-right font-mono text-[10px] font-bold",
+              "w-24 shrink-0 text-right font-mono text-[12px] font-bold",
               r.used ? "text-emerald-700" : "text-zinc-500"
             )}
           >
@@ -87,12 +87,12 @@ export function HowItWorks() {
           {PIPELINE.map((p, i) => (
             <div key={p.title} className="flex min-w-0 flex-1 items-stretch gap-3">
               <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
-                <p.icon className="h-5 w-5 text-emerald-700" strokeWidth={2.25} />
+                <p.icon aria-hidden="true" className="h-5 w-5 text-emerald-700" strokeWidth={2.25} />
                 <p className="mt-2.5 text-[14px] font-bold text-[#131316]">{p.title}</p>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-zinc-600">{p.body}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-zinc-600">{p.body}</p>
               </div>
               {i < PIPELINE.length - 1 && (
-                <ArrowRight
+                <ArrowRight aria-hidden="true"
                   className="hidden h-5 w-5 shrink-0 self-center text-zinc-500 sm:block"
                   strokeWidth={2.25}
                 />
@@ -107,13 +107,13 @@ export function HowItWorks() {
         {MECHANICS.map((m, i) => (
           <Reveal key={m.title} delay={0.06 * (i + 1)} className="h-full min-w-0">
             <div className={cn(CARD, "flex h-full flex-col p-5")}>
-              <m.icon className="h-6 w-6 text-[#131316]" strokeWidth={2.25} />
+              <m.icon aria-hidden="true" className="h-6 w-6 text-[#131316]" strokeWidth={2.25} />
               <h3 className="mt-3 text-[15.5px] font-bold leading-snug text-[#131316]">{m.title}</h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-zinc-600">{m.body}</p>
-              <pre className="mt-3.5 whitespace-pre-wrap break-words rounded-lg border border-zinc-700 bg-[#131316] px-3 py-2.5 font-mono text-[11px] leading-relaxed text-emerald-300">
+              <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">{m.body}</p>
+              <pre className="mt-3.5 whitespace-pre-wrap break-words rounded-lg border border-zinc-700 bg-[#131316] px-3 py-2.5 font-mono text-[12px] leading-relaxed text-emerald-300">
                 {m.detail}
               </pre>
-              <p className="mt-auto pt-3 text-[12px] leading-relaxed text-zinc-500">{m.note}</p>
+              <p className="mt-auto pt-3 text-[14px] leading-relaxed text-zinc-500">{m.note}</p>
             </div>
           </Reveal>
         ))}
@@ -129,24 +129,24 @@ export function HowItWorks() {
                 never read
               </span>
             </h3>
-            <p className="mt-3 text-[13.5px] leading-relaxed text-zinc-600">
+            <p className="mt-3 text-[14px] leading-relaxed text-zinc-600">
               Whole-repo stuffing sends every plausible file and hopes. Graph retrieval sends a
               scoped set of items plus the edges between them, and Graphsight shows you which of
               those the answer used.
             </p>
-            <p className="mt-3 text-[13.5px] leading-relaxed text-zinc-600">
+            <p className="mt-3 text-[14px] leading-relaxed text-zinc-600">
               In the trace above, five items were retrieved and{" "}
               <span className="font-bold text-[#131316]">one carried the answer</span>. The other
               four are budget you paid for and can now see. That is the lever: not a magic
               compression ratio, but visible waste you can cut on your own data.
             </p>
-            <p className="mt-4 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3 text-[12px] leading-relaxed text-zinc-500">
+            <p className="mt-4 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3 text-[14px] leading-relaxed text-zinc-500">
               This trace is an example. Run the viewer on your own agent to see how much of
               your context the answers use.
             </p>
           </div>
           <div className="min-w-0">
-            <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-500">
+            <p className="mb-3 font-mono text-[12px] font-bold uppercase tracking-[0.25em] text-zinc-500">
               context share · demo trace
             </p>
             <ContextBudget />

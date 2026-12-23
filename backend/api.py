@@ -40,6 +40,8 @@ logger = logging.getLogger("graphsight.api")
 
 limiter = Limiter(key_func=get_remote_address)
 LLM_RATE_LIMIT = "10/minute"   # the answer endpoints call a billed model
+# OpenRouter reserves credit for the cap; without one it is the model's full output size
+ANSWER_MAX_TOKENS = 1000
 
 _state: dict = {}
 
@@ -542,6 +544,7 @@ def answer(
             model=config.OPENROUTER_MODEL,
             messages=[{"role": "user", "content": _answer_prompt(req.query, context)}],
             temperature=0,
+            max_tokens=ANSWER_MAX_TOKENS,
         )
         text = (resp.choices[0].message.content or "").strip()
     except Exception as exc:  # noqa: BLE001
@@ -575,6 +578,7 @@ def answer_stream(
                 model=config.OPENROUTER_MODEL,
                 messages=[{"role": "user", "content": _answer_prompt(req.query, context)}],
                 temperature=0,
+                max_tokens=ANSWER_MAX_TOKENS,
                 stream=True,
             )
             for chunk in stream:
@@ -590,7 +594,7 @@ def answer_stream(
         except Exception as exc:  # noqa: BLE001
             logger.warning("answer stream failed: %s", exc)
             if not parts:
-                yield "Sorry — the answer could not be generated right now."
+                yield "The answer couldn’t be written. The facts below are what was found. Try again in a minute."
             return
         full = "".join(parts).strip()
         if full:

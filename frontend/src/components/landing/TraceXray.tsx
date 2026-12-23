@@ -113,7 +113,7 @@ function ScoreChip({ score, muted }: { score: number; muted?: boolean }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full border px-1.5 py-px font-mono text-[10px] font-bold",
+        "shrink-0 rounded-full border px-1.5 py-px font-mono text-[12px] font-bold",
         muted ? "border-zinc-300 text-zinc-500" : "border-[#131316] text-[#131316]"
       )}
       style={muted ? undefined : { backgroundColor: LIME }}
@@ -124,7 +124,7 @@ function ScoreChip({ score, muted }: { score: number; muted?: boolean }) {
 }
 
 /* mode A — what plain similarity ranking hands the model */
-function RankedView({ onPick }: { onPick: (n: XrayNode) => void }) {
+function RankedView({ onPick, selected }: { onPick: (n: XrayNode) => void; selected: string | null }) {
   const ranked = [...NODES].sort((a, b) => b.score - a.score);
   return (
     <div className="flex flex-col gap-2.5">
@@ -135,29 +135,31 @@ function RankedView({ onPick }: { onPick: (n: XrayNode) => void }) {
             key={n.id}
             type="button"
             onClick={() => onPick(n)}
+            aria-pressed={selected === n.id}
             className={cn(
               "group flex items-center gap-3 rounded-lg border bg-white px-3 py-2.5 text-left transition-colors",
+              selected === n.id && "ring-2 ring-emerald-600 ring-offset-2",
               n.verdict === "trap"
                 ? "border-[#131316] shadow-[2px_3px_0_0_#131316]"
                 : "border-zinc-200 hover:border-zinc-400"
             )}
           >
-            <span className="w-4 shrink-0 font-mono text-[11px] font-bold text-zinc-500">
+            <span className="w-4 shrink-0 font-mono text-[12px] font-bold text-zinc-500">
               {i + 1}
             </span>
             <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md border", TINT[n.kind])}>
-              <Icon className="h-3.5 w-3.5" strokeWidth={2.25} />
+              <Icon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-bold text-[#131316]">{n.label}</span>
               {n.verdict === "trap" && (
-                <span className="block text-[11px] font-medium text-red-600">
-                  the model trusted this. it shipped 8 months ago
+                <span className="block text-[12px] font-medium text-red-600">
+                  The model trusted this. It shipped 8 months ago.
                 </span>
               )}
               {n.verdict === "cause" && (
-                <span className="block text-[11px] font-medium text-emerald-700">
-                  the actual cause. ranked 4th
+                <span className="block text-[12px] font-medium text-emerald-700">
+                  The actual cause. Ranked 4th.
                 </span>
               )}
             </span>
@@ -190,6 +192,8 @@ function GraphView({
   return (
     // min-w keeps the layout proportional; phones swipe the canvas instead of
     // collapsing the nodes on top of each other
+    <>
+    <p className="mb-2 text-[12px] font-medium text-zinc-600 md:hidden">Swipe sideways to see the whole graph</p>
     <div className="overflow-x-auto pb-1">
     <div className="relative h-[300px] w-full min-w-[560px] sm:h-[330px]">
       <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
@@ -220,6 +224,7 @@ function GraphView({
             key={n.id}
             type="button"
             onClick={() => onPick(n)}
+            aria-pressed={isSel}
             style={{ left: `${n.x}%`, top: `${n.y}%` }}
             className={cn(
               "absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-lg border bg-white px-2.5 py-1.5",
@@ -227,23 +232,24 @@ function GraphView({
               n.used
                 ? "border-[#131316] shadow-[3px_4px_0_0_#131316]"
                 : "border-zinc-300 shadow-[2px_3px_0_0_rgba(19,19,22,0.10)]",
-              isSel && "scale-105 ring-2 ring-emerald-500 ring-offset-2"
+              isSel && "scale-105 ring-2 ring-emerald-600 ring-offset-2"
             )}
           >
             <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded border", TINT[n.kind])}>
-              <Icon className="h-3 w-3" strokeWidth={2.25} />
+              <Icon aria-hidden="true" className="h-3 w-3" strokeWidth={2.25} />
             </span>
-            <span className="text-[11.5px] font-bold text-[#131316]">{n.label}</span>
+            <span className="text-[12px] font-bold text-[#131316]">{n.label}</span>
             <ScoreChip score={n.score} muted={!n.used} />
           </button>
         );
       })}
 
-      <span className="absolute bottom-0 left-0 rounded-md border border-[#131316] bg-white px-2 py-1 font-mono text-[10px] font-bold text-[#131316]">
+      <span className="absolute bottom-0 left-0 rounded-md border border-[#131316] bg-white px-2 py-1 font-mono text-[12px] font-bold text-[#131316]">
         INC-2291 → payment-service ← PR #4977
       </span>
     </div>
     </div>
+    </>
   );
 }
 
@@ -257,28 +263,28 @@ export function TraceXray() {
         <SectionHead
           eyebrow="Retrieval x-ray"
           title="The agent was confident. It was also wrong."
-          sub="A real trace from the demo agent. It blamed an 8-month-old PR for today's outage, because that PR reads like the question. Here is the evidence."
+          sub="A real trace from the demo agent. It blamed an 8-month-old PR for today’s outage, because that PR reads like the question. Here is the evidence."
         />
 
         <Reveal delay={0.06} className="mt-10">
           <div className={cn(CARD, "overflow-hidden shadow-[5px_6px_0_0_#131316]")}>
             {/* the wrong answer, up top */}
             <div className="border-b border-[#131316] bg-[#131316] p-4 sm:p-5">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-300">
+              <p className="font-mono text-[12px] font-bold uppercase tracking-[0.25em] text-zinc-300">
                 asked
               </p>
               <p className="mt-1.5 font-mono text-[12.5px] text-zinc-200">
-                &quot;Why are checkout payments failing since yesterday&apos;s deploy?&quot;
+                “Why are checkout payments failing since yesterday’s deploy?”
               </p>
-              <p className="mt-4 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-300">
+              <p className="mt-4 font-mono text-[12px] font-bold uppercase tracking-[0.25em] text-zinc-300">
                 answered
               </p>
               <p className="mt-1.5 flex items-start gap-2 text-[13px] leading-relaxed text-zinc-300">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-400" strokeWidth={2.25} />
+                <TriangleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-red-400" strokeWidth={2.25} />
                 <span>
-                  &quot;The failures look like the timeout issue addressed in{" "}
+                  “The failures look like the timeout issue addressed in{" "}
                   <span className="font-bold text-red-300">PR #4102</span>, retry logic in the
-                  checkout payment authorizer. Consider re-applying that fix.&quot;
+                  checkout payment authorizer. Consider re-applying that fix.”
                 </span>
               </p>
             </div>
@@ -286,12 +292,13 @@ export function TraceXray() {
             <div className="p-4 sm:p-5">
               {/* mode switch */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex gap-1 rounded-lg border border-[#131316] bg-white p-1">
+                <div role="group" aria-label="View" className="flex gap-1 rounded-lg border border-[#131316] bg-white p-1">
                   {(["ranked", "graph"] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setMode(m)}
+                      aria-pressed={mode === m}
                       className={cn(
                         "rounded-md px-3 py-1.5 text-[12.5px] font-bold transition-colors",
                         mode === m ? "bg-[#131316] text-white" : "text-zinc-600 hover:bg-zinc-100"
@@ -301,12 +308,12 @@ export function TraceXray() {
                     </button>
                   ))}
                 </div>
-                <p className="text-[12px] text-zinc-500">click any item to read the evidence</p>
+                <p className="text-[12px] text-zinc-500">Select any item to read the evidence</p>
               </div>
 
               <div className="mt-5">
                 {mode === "ranked" ? (
-                  <RankedView onPick={setPicked} />
+                  <RankedView onPick={setPicked} selected={picked?.id ?? null} />
                 ) : (
                   <GraphView onPick={setPicked} selected={picked?.id ?? null} />
                 )}
@@ -315,15 +322,15 @@ export function TraceXray() {
               {/* the takeaway flips with the mode */}
               <div className="mt-5 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3.5">
                 {mode === "ranked" ? (
-                  <p className="text-[13px] leading-relaxed text-zinc-700">
+                  <p className="text-[14px] leading-relaxed text-zinc-700">
                     <span className="font-bold text-[#131316]">Similarity is not causality.</span>{" "}
                     The stale PR scored <span className="font-mono font-bold">0.91</span> because it
-                    shares the question&apos;s vocabulary. Yesterday&apos;s SDK bump, the real
+                    shares the question’s vocabulary. Yesterday’s SDK bump, the real
                     cause, scored <span className="font-mono font-bold">0.34</span>, because a
-                    dependency diff shares almost no words with &quot;checkout failing&quot;.
+                    dependency diff shares almost no words with “checkout failing”.
                   </p>
                 ) : (
-                  <p className="text-[13px] leading-relaxed text-zinc-700">
+                  <p className="text-[14px] leading-relaxed text-zinc-700">
                     <span className="font-bold text-[#131316]">The path finds what ranking missed.</span>{" "}
                     The incident reports on <span className="font-mono font-bold">payment-service</span>,
                     and PR #4977 touches it. Two hops connect the outage to its cause. A flat
@@ -333,13 +340,14 @@ export function TraceXray() {
               </div>
 
               {/* inspector */}
+              <div role="status">
               {picked && (
                 <div className="mt-3 rounded-lg border border-[#131316] bg-white p-3.5 shadow-[2px_3px_0_0_#131316]">
                   <p className="flex items-center justify-between gap-3">
                     <span className="text-[13px] font-bold text-[#131316]">{picked.label}</span>
                     <span
                       className={cn(
-                        "rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold",
+                        "rounded-full border px-2 py-0.5 font-mono text-[12px] font-bold",
                         picked.used
                           ? "border-[#131316] text-[#131316]"
                           : "border-zinc-300 text-zinc-500"
@@ -349,11 +357,12 @@ export function TraceXray() {
                       {picked.used ? "used in the answer" : "retrieved, unused"}
                     </span>
                   </p>
-                  <p className="mt-2 font-mono text-[11.5px] leading-relaxed text-zinc-600">
+                  <p className="mt-2 font-mono text-[14px] leading-relaxed text-zinc-600">
                     {picked.snippet}
                   </p>
                 </div>
               )}
+              </div>
             </div>
           </div>
         </Reveal>
