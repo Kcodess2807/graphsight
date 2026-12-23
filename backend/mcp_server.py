@@ -1,7 +1,7 @@
-"""MCP server: semantic tools over the TraceRAG hybrid engine. Read-only by default;
-remember and forget exist only when TRACERAG_MCP_WRITE_TOKEN is set.
+"""MCP server: semantic tools over the Graphsight hybrid engine. Read-only by default;
+remember and forget exist only when GRAPHSIGHT_MCP_WRITE_TOKEN is set.
 
-This is the agent-facing surface of TraceRAG. It exposes the retrieval engine to
+This is the agent-facing surface of Graphsight. It exposes the retrieval engine to
 IDE agents (Cursor, Claude Desktop, etc.) over the Model Context Protocol as a
 *small set of typed tools* — deliberately NOT raw Cypher. Every tool routes
 THROUGH the hybrid router / graph traversal, so the agent inherits vector
@@ -32,7 +32,7 @@ from graphsight_memory.db import TraceDB
 from graphsight_memory.memory import AgentMemory
 from graphsight_memory.router import TraceRouter
 
-logger = logging.getLogger("tracerag.mcp")
+logger = logging.getLogger("graphsight.mcp")
 
 # The MCP SDK is an optional dependency: if it isn't installed the API still
 # boots, just without the /mcp surface (mirrors how history/Sentry are optional).
@@ -289,7 +289,7 @@ def _find_entity_impl(name: str, limit: int) -> dict:
 # prefer it over the others, and exactly what it returns.
 # ---------------------------------------------------------------------------
 if _MCP_AVAILABLE:
-    mcp = FastMCP("TraceRAG", stateless_http=True)
+    mcp = FastMCP("Graphsight", stateless_http=True)
 
     @mcp.tool()
     async def trace_impact(entity_name: str, max_hops: int = 3) -> dict:

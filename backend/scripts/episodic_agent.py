@@ -25,7 +25,7 @@ from graphsight_langgraph import EpisodeRetriever, LangGraphTracer, capture  # n
 
 from graphsight_memory import config as engine_config  # noqa: E402
 from graphsight_memory.db import TraceDB  # noqa: E402
-from graphsight_memory.integrations.langchain import TraceRAGRetriever  # noqa: E402
+from graphsight_memory.integrations.langchain import GraphsightRetriever  # noqa: E402
 from graphsight_memory.llm import make_client  # noqa: E402
 
 PROMPT = """Answer the question from the context. Name the specific PRs, people, and files.
@@ -56,7 +56,7 @@ class State(TypedDict, total=False):
 
 
 def build_agent(
-    graph_retriever: TraceRAGRetriever, memory_dir: str, use_memory: bool, llm, suffix: str = ""
+    graph_retriever: GraphsightRetriever, memory_dir: str, use_memory: bool, llm, suffix: str = ""
 ):
     episode_retriever = EpisodeRetriever(dir=memory_dir)
 
@@ -110,7 +110,7 @@ def main() -> int:
     db = TraceDB(args.db)
     try:
         agent = build_agent(
-            TraceRAGRetriever.from_db(db), args.memory_dir, not args.no_memory, make_client()
+            GraphsightRetriever.from_db(db), args.memory_dir, not args.no_memory, make_client()
         )
         tracer = LangGraphTracer()
         result = agent.invoke({"question": args.question}, config={"callbacks": [tracer]})

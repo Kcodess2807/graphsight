@@ -33,7 +33,7 @@ pypdf>=4.0.0                   # .pdf loader
 # --- Integrations ---
 langchain-core>=0.2.0          # BaseRetriever subclass
 
-# --- API (TraceRAG STUDIO dashboard) ---
+# --- API (Graphsight Studio dashboard) ---
 fastapi>=0.110.0
 uvicorn[standard]>=0.29.0
 

@@ -36,7 +36,7 @@ from cache import LRUCache
 import mcp_server
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("tracerag.api")
+logger = logging.getLogger("graphsight.api")
 
 limiter = Limiter(key_func=get_remote_address)
 LLM_RATE_LIMIT = "10/minute"   # the answer endpoints call a billed model
@@ -70,7 +70,7 @@ async def lifespan(app: FastAPI):
 
     mcp_server.set_tenant_provider(_mcp_tenant)
 
-    logger.info("TraceRAG STUDIO API ready (db=%s)", config.DB_PATH)
+    logger.info("Graphsight Studio API ready (db=%s)", config.DB_PATH)
     try:
         # session_lifespan drives FastMCP's Streamable-HTTP session manager for
         # the mounted /mcp sub-app (a no-op when the MCP SDK isn't installed).
@@ -95,10 +95,10 @@ async def lifespan(app: FastAPI):
             shutdown_embed_executor(wait=True)
         except Exception as exc:  # noqa: BLE001
             logger.warning("Embed executor shutdown failed: %s", exc)
-        logger.info("TraceRAG shutdown complete (pools drained, flushed to disk).")
+        logger.info("Graphsight shutdown complete (pools drained, flushed to disk).")
 
 
-app = FastAPI(title="TraceRAG STUDIO API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Graphsight Studio API", version="0.1.0", lifespan=lifespan)
 
 # Rate limiting: slowapi reads the limiter off app.state, and the handler turns
 # the library's RateLimitExceeded into a clean HTTP 429 (+ Retry-After header).

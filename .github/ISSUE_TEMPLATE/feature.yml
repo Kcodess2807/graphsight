@@ -1,0 +1,14 @@
+name: Feature or adapter
+description: Something Graphsight should do, or a framework it should support
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What are you trying to do?
+      description: The question your agent couldn't answer, or the tool you want to connect.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What would help?
+      description: Leave blank if you're not sure.

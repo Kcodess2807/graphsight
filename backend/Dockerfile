@@ -12,7 +12,7 @@ ENV HOME=/home/user \
     PATH=/home/user/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     FASTEMBED_CACHE_PATH=/home/user/.cache/fastembed \
-    TRACERAG_DB_PATH=/home/user/app/graphs/pydantic__pydantic.lbug
+    GRAPHSIGHT_DB_PATH=/home/user/app/graphs/pydantic__pydantic.lbug
 WORKDIR /home/user/app
 
 COPY --chown=user graphsight-memory /home/user/graphsight-memory

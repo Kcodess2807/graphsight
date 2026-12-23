@@ -34,7 +34,7 @@ from eval.grade import grade, normalize  # noqa: E402
 from eval.run import FORMAT, K, records  # noqa: E402
 from graphsight_memory import config  # noqa: E402
 from graphsight_memory.db import TraceDB  # noqa: E402
-from graphsight_memory.integrations.langchain import TraceRAGRetriever  # noqa: E402
+from graphsight_memory.integrations.langchain import GraphsightRetriever  # noqa: E402
 from graphsight_memory.llm import make_client  # noqa: E402
 from graphsight_memory.memory import AgentMemory  # noqa: E402
 from graphsight_memory.router import TraceRouter  # noqa: E402
@@ -57,7 +57,7 @@ def main() -> int:
     router.warm()
     llm = make_client()
     model = config.OPENROUTER_MODEL
-    retriever = TraceRAGRetriever(router=router, k=K)
+    retriever = GraphsightRetriever(router=router, k=K)
 
     # statements in order: every first statement, then every follow-up, as sessions would arrive
     rounds = max(len(t["statements"]) for t in tasks)

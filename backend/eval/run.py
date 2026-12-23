@@ -34,7 +34,7 @@ from episodic_agent import PROMPT, build_agent  # noqa: E402
 from eval.grade import grade  # noqa: E402
 from graphsight_memory import config  # noqa: E402
 from graphsight_memory.db import TraceDB  # noqa: E402
-from graphsight_memory.integrations.langchain import TraceRAGRetriever, format_page_content  # noqa: E402
+from graphsight_memory.integrations.langchain import GraphsightRetriever, format_page_content  # noqa: E402
 from graphsight_memory.llm import make_client  # noqa: E402
 from graphsight_memory.router import TraceRouter  # noqa: E402
 
@@ -163,7 +163,7 @@ def main() -> int:
         print(f"{name}: done", flush=True)
 
     def run_agent(question: str, memory_dir: str, use_memory: bool, outcome_gold=None) -> tuple[str, dict, int]:
-        agent = build_agent(TraceRAGRetriever(router=router, k=K), memory_dir, use_memory, llm, FORMAT)
+        agent = build_agent(GraphsightRetriever(router=router, k=K), memory_dir, use_memory, llm, FORMAT)
         tracer = LangGraphTracer()
         result = agent.invoke({"question": question}, config={"callbacks": [tracer]})
         outcome = None

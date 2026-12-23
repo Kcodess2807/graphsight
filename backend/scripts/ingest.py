@@ -21,7 +21,7 @@ from graphsight_memory.db import TraceDB                    # noqa: E402
 from graphsight_memory.extract import EntityExtractor       # noqa: E402
 from graphsight_memory.curation import CurationEngine, IngestStats  # noqa: E402
 
-logger = logging.getLogger("tracerag.ingest")
+logger = logging.getLogger("graphsight.ingest")
 
 
 @dataclass(frozen=True)
@@ -117,7 +117,7 @@ def ingest_text(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="TraceRAG headless ingest.")
+    p = argparse.ArgumentParser(description="Graphsight headless ingest.")
     p.add_argument("--datasets", type=Path, default=Path(__file__).resolve().parents[1] / "datasets")
     p.add_argument("--db", type=Path, default=config.DB_PATH)
     p.add_argument("--reset", action="store_true",
