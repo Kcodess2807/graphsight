@@ -91,8 +91,14 @@ class Memory:
         # a store built before promotions were recognised still links them to files
         self.db.drop_file_edges([f"pr:{repo}#{p['number']}" for p in snapshot.get("pulls", ()) if p.get("promotes")])
         texts = list({n[2] for n in batch.nodes.values()})
-        self.db.write_batch(batch, dict(zip(texts, self.router.embed_many(texts))))
-        self.db.build_vector_index()
+        vectors = dict(zip(texts, self.router.embed_many(texts)))
+        # a live index is updated row by row, which took minutes for 5,000 nodes
+        with self.db.writing():
+            self.db.drop_vector_index()
+            try:
+                self.db.write_batch(batch, vectors)
+            finally:
+                self.db.build_vector_index()
         return {"nodes": stats.nodes, "edges": stats.edges, "by_relation": dict(stats.by_relation)}
 
     def ingest(self, records: Iterable[dict], *, source: str) -> dict:

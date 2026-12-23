@@ -128,3 +128,19 @@ def test_a_promotion_is_not_the_last_change_to_a_file(mem):
     mem.load("acme/shop", {"pulls": [{**promo, "promotes": "dev", "merged_into": "prod"}]})
     assert touched() == ["PR #7 TOUCHES src/checkout.py"]
     assert "Moved dev into prod" in mem.recall("PR #9").text
+
+
+def test_a_reload_writes_without_the_index_and_always_puts_it_back(mem, monkeypatch):
+    def search():
+        return mem.db.vector_search(embed("PR #7: Speed up the checkout path"), k=1)
+
+    def failing_write(*_):
+        with pytest.raises(Exception, match="index"):
+            search()
+        raise RuntimeError("disk full")
+
+    before = search()
+    monkeypatch.setattr(mem.db, "write_batch", failing_write)
+    with pytest.raises(RuntimeError, match="disk full"):
+        mem.load("acme/shop", SNAPSHOT)
+    assert before and search() == before
