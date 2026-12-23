@@ -1,7 +1,23 @@
 # Contributing
 
-Bug reports, fixes and adapters are all welcome. For anything large, open an issue first so we can
-agree on the shape before you spend time on it.
+Bug reports, fixes and adapters are all welcome, and so are first-time contributors.
+
+## Before you start
+
+1. **Find or open an issue.** Check that nobody has reported it already.
+2. **Wait for the `accepted` label.** It means we agree the change is wanted. A pull request without
+   an accepted issue may be closed, however good the code is. Typos and broken links don't need one.
+3. **Say you're taking it** in a comment, so two people don't do the same work.
+4. **Keep to 3 open pull requests**, drafts included. GitHub blocks a fourth until one of yours is
+   merged or closed. This keeps reviews quick for everyone.
+5. **One change per pull request**, linked to its issue with `Fixes #12`.
+
+Using an AI assistant is fine. Read, run and understand the result before you send it, because you'll
+be asked about it. Bulk or untested pull requests are closed.
+
+[Issues ready to pick up](https://github.com/Kcodess2807/graphsight/issues?q=is%3Aopen+label%3Aaccepted+no%3Aassignee)
+· [Good first issues](https://github.com/Kcodess2807/graphsight/labels/good%20first%20issue)
+· [Asking a question](SUPPORT.md)
 
 ## Set up and test
 
@@ -39,6 +55,7 @@ CI runs the same commands on every pull request.
 
 ## Pull requests
 
+- Fork the repo and work on a branch. All checks have to pass before a merge.
 - Add a test that fails without your change.
 - Keep comments short, and say why rather than what.
 - Changing retrieval? `python eval/run_retrieval.py pallets_click pytest_dev_pytest` in `backend/` is

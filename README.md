@@ -20,6 +20,11 @@ it, in which PR, to fix which issue, and what your team said about it.
   the same graph.
 - **Local.** One file on your disk. No account, no API key, no telemetry.
 
+![Asked who authored the PR that touches the file the payments team owns, the answer names PR #14299 and its author, and lists each fact with where it came from](docs/media/memory-answer.png)
+
+*A recorded answer over pydantic's history. Who owns the file was told to the agent, and made up for
+the demo. The rest was read from GitHub.*
+
 [See it in the browser](https://graphsight.vercel.app/demo) ·
 [Use it in your agent](#use-it-in-claude-code-cursor-or-any-mcp-client) ·
 [Add Jira or Slack](#bring-in-jira-slack-linear-or-anything-else) ·
@@ -134,10 +139,11 @@ Needs Python 3.12 or newer. [Full API](graphsight-memory/README.md).
 Your agent retrieved twelve documents and answered from three. This shows you which three.
 It works with any LangGraph agent, and doesn't need the memory engine.
 
-![Graphsight showing a retrieved-but-unused document](docs/media/retrieved-vs-used.gif)
+![Graphsight's viewer: the agent's answer cites PR #4102, while PR #4977 is marked as having no trace in the answer](docs/media/trace-viewer.png)
 
-*A real run. `PR #101` scored **0.910**, the highest of anything retrieved, and the answer
-never used it. `PR #412` scored **0.340** and is the one that answered.*
+*The [bundled example](graphsight-langgraph/example/failure_demo.py). The agent
+blamed `PR #4102`, its top match at **0.91**, merged 8 months ago. The real cause, `PR #4977`, was
+retrieved too, at **0.34**, and never used.*
 
 ```bash
 pip install graphsight graphsight-langgraph
@@ -198,6 +204,12 @@ Where it doesn't help yet:
   19 seconds on a laptop.
 - **It doesn't read source code.** It covers history and team facts, and works beside tools that
   index code.
+
+## Contributing
+
+Bug reports, fixes and adapters are welcome. Please wait for an issue to be marked `accepted` before
+you start, and keep to 3 open pull requests. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, and
+these are [good first issues](https://github.com/Kcodess2807/graphsight/labels/good%20first%20issue).
 
 ## What's in this repo
 

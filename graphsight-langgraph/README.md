@@ -25,10 +25,11 @@ your LangGraph agent ──▶ LangGraphTracer ──▶ AgentTrace (v0.2) ─�
 Only dependency: `langchain-core`. No engine, no backend, no account.
 Nothing leaves your machine.
 
-![Graphsight showing a retrieved-but-unused document](https://raw.githubusercontent.com/Kcodess2807/graphsight/main/docs/media/retrieved-vs-used.gif)
+![Graphsight's viewer: the agent's answer cites PR #4102, while PR #4977 is marked as having no trace in the answer](https://raw.githubusercontent.com/Kcodess2807/graphsight/main/docs/media/trace-viewer.png)
 
-*A real run. `PR #101` scored **0.910**, the highest of anything retrieved, and the answer
-never used it. `PR #412` scored **0.340** and is the one that answered.*
+*The [bundled example](https://github.com/Kcodess2807/graphsight/blob/main/graphsight-langgraph/example/failure_demo.py). The agent
+blamed `PR #4102`, its top match at **0.91**, merged 8 months ago. The real cause, `PR #4977`, was
+retrieved too, at **0.34**, and never used.*
 
 **New to Graphsight? Read [Your first trace](https://github.com/Kcodess2807/graphsight/blob/main/docs/FIRST_TRACE.md)**,
 a 10-minute walkthrough with a complete runnable example. This README is the reference.
