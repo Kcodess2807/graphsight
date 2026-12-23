@@ -246,6 +246,34 @@ it. Now its newest links are kept, and "latest" or "recent" starts from the newe
 - click and pytest are unchanged by the fixes: 70/75 and 87/88. The model results above were
   measured before them and have not been rerun.
 
+## Against an agent using gh and git
+
+Claude Haiku 5.5 in Claude Code answered each question twice: once with only `recall`, once with only
+read-only `gh` and git commands in an up-to-date clone. The repo is private and busy, with staging
+branches, 200 merged PRs loaded. Questions covered authors, titles, who last changed a file, who
+worked on it, and a person's latest PR.
+
+| Questions | Graphsight correct | gh correct | Graphsight tokens | gh tokens |
+|---|---|---|---|---|
+| first 20 | 18 | 18 | 7,071 | 16,719 |
+| next 20 | 19 | 20 | 8,353 | 19,741 |
+| last 16, unseen | 14 | 15 | 7,157 | 16,968 |
+| **all 56** | **51** | **53** | **7,553** | **17,869** |
+
+Tokens are input tokens per question, averaged, cached ones included. Cost averaged $0.00073 against
+$0.00130.
+
+- **Only the last 16 are held out.** Graphsight first got 14 of the first 20, because it treated a PR
+  promoting `dev` to staging as the last change to every file. The fix was made after seeing the
+  first 40 questions, and they were then rerun. `gh` ran once.
+- **Some grades were corrected by hand.** Exact match gave 45 and 49. Right answers with extra words,
+  such as a PR's author after its number, were then counted as right on both sides.
+- **A few long `gh` runs pull its average up.** On the first 20, its median was 10,622 tokens. Looking
+  up an author or a title cost about the same on both sides.
+- **At least two of Graphsight's five misses were PRs older than the 200 it had loaded.**
+- **Some `gh` commands were refused** by the read-only limits, 12 across the three runs.
+- **It can't be rerun from here.** The repo is private, so the questions and answers aren't published.
+
 ## How to read these numbers
 
 - **click is a development set.** The fixes below were made against those tasks, so its
