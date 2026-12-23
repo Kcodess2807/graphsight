@@ -26,8 +26,21 @@ logger = logging.getLogger(__name__)
 
 # "Fixes #982", "closes JIRA-77" in a PR body — GitHub only auto-links some of these
 _CLOSES_RE = re.compile(
-    r"(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s+#(\d+)", re.IGNORECASE
+    r"\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s*:?\s+"
+    r"(?:https?://github\.com/(?P<url_repo>[\w.-]+/[\w.-]+)/issues/(?P<url_number>\d+)"
+    r"|(?:(?P<repo>[\w.-]+/[\w.-]+))?#(?P<number>\d+))",
+    re.IGNORECASE,
 )
+
+
+def _closes_refs(text: str, repo: str) -> set[int]:
+    refs: set[int] = set()
+    for match in _CLOSES_RE.finditer(text or ""):
+        ref_repo = match.group("repo") or match.group("url_repo")
+        if ref_repo and ref_repo.casefold() != repo.casefold():
+            continue
+        refs.add(int(match.group("number") or match.group("url_number")))
+    return refs
 
 
 @dataclass
@@ -164,7 +177,7 @@ class GitHubGraphBuilder:
 
         # closes/fixes references — the causal link that makes tracing possible
         # GitHub's own links, which include the ones made by hand in the sidebar, plus the body's
-        refs = {int(r) for r in _CLOSES_RE.findall(pr.get("body") or "")} | set(pr.get("closes") or ())
+        refs = _closes_refs(pr.get("body") or "", self.repo) | set(pr.get("closes") or ())
         for ref in sorted(refs):
             self.db.add_relationship(
                 pr_id, self.issue(ref), relation=config.RELATION_RESOLVES, ts=ts
@@ -222,7 +235,7 @@ class GitHubGraphBuilder:
             )
             stats.count(config.RELATION_AUTHORED)
 
-        for ref in set(_CLOSES_RE.findall(inner.get("message") or "")):
+        for ref in _closes_refs(inner.get("message") or "", self.repo):
             self.db.add_relationship(
                 commit_id, self.issue(int(ref)),
                 relation=config.RELATION_RESOLVES, ts=ts,
