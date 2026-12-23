@@ -78,7 +78,12 @@ Stuck? Paste the error in a comment on your pull request and we'll help.
 
 ## Pull requests
 
-- Fork the repo and work on a branch. All checks have to pass before a merge.
+- Fork the repo and work on a new branch, not on your fork's `main`. Otherwise your next pull request
+  will include this one's changes too.
+- Name the branch `username/feature-issue`: your GitHub username, a few words on the change, and the
+  issue number. For example, `octocat/zoom-reduced-motion-61`:
+  `git switch -c octocat/zoom-reduced-motion-61`
+- All checks have to pass before a merge.
 - Add a test that fails without your change.
 - Keep comments short, and say why rather than what.
 - Changing retrieval? `python eval/run_retrieval.py pallets_click pytest_dev_pytest` in `backend/` is
