@@ -8,4 +8,6 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: monthly }
-    groups: { frontend: { patterns: ["*"], update-types: [minor, patch] } }
+    groups: { frontend: { patterns: ["*"] } }
+    # major versions need code changes, so they are done by hand
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
