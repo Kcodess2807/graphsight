@@ -333,7 +333,7 @@ def test_a_switch_mid_query_does_not_mix_two_graphs(tmp_path):
 
     def switch_after_seeding(*args, **kwargs):
         hits = seeds_then_switch(*args, **kwargs)
-        r.db = b  # what /api/graphs/switch does, landing between two steps of this query
+        r.db = b  # a caller swapping stores, landing between two steps of this query
         return hits
 
     a.vector_search = switch_after_seeding

@@ -20,7 +20,7 @@ COPY --chown=user graphsight-langgraph /home/user/graphsight-langgraph
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir /home/user/graphsight-memory "/home/user/graphsight-langgraph[example]" \
       fastapi "uvicorn[standard]" slowapi \
-      "mcp>=1.2.0,<2" openai python-dotenv tqdm
+      openai python-dotenv tqdm
 
 COPY --chown=user backend/ .
 

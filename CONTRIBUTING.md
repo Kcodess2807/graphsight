@@ -13,15 +13,18 @@ git clone https://github.com/Kcodess2807/graphsight && cd graphsight
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 
 pip install -e ./graphsight -e ./graphsight-langgraph -e ./graphsight-memory
-pip install pytest langgraph tqdm
+pip install pytest langgraph tqdm fastapi slowapi httpx openai
 
 pytest -q graphsight/tests graphsight-langgraph/tests
 pytest -q graphsight-memory/tests
 cd backend && pytest -q tests/test_recency.py tests/test_router_scoring.py tests/test_github_graph.py \
-  tests/test_eval_grading.py tests/test_db_integration.py tests/test_memory.py tests/test_ingest_github_wiring.py
+  tests/test_eval_grading.py tests/test_db_integration.py tests/test_memory.py tests/test_ingest_github_wiring.py \
+  tests/test_api.py
 ```
 
 For the website and Studio: `cd frontend && npm ci && npm run dev`. `npm run build` also typechecks.
+The Studio needs the backend running too, on Python 3.12:
+[Running the engine locally](docs/ARCHITECTURE.md#running-the-engine-locally).
 
 CI runs the same commands on every pull request.
 

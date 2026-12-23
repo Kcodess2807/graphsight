@@ -36,7 +36,8 @@ inspector). No glassmorphism, no soft drop shadows, no glows. Hover =
 - **UI**: Inter, 13px body, weights 400–700 (bold is used freely; this
   system likes weight).
 - **Machine text**: JetBrains Mono for IDs, scores, latency, kbd hints, and
-  section labels (`font-mono text-[10px] uppercase tracking-[0.2em]`).
+  section labels (`font-mono text-[12px] uppercase tracking-[0.2em]`), never below 12px except
+  graph nodes at 11px.
 
 ## 4. Motion
 
