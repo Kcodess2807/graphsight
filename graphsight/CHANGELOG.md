@@ -1,5 +1,10 @@
 # graphsight changelog
 
+## 0.3.5 — 2026-12-23
+
+- Interface polish.
+- The README no longer links to a page that was removed.
+
 ## 0.3.4 — 2026-12-23
 
 - Fonts ship in the package. Earlier versions loaded them from Google Fonts, so opening
