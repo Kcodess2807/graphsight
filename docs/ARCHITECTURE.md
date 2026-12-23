@@ -92,7 +92,7 @@ across all entity labels. `Document` nodes hold one sliding-window chunk each. E
 | `AUTHORED` | 0.95 | GitHub API |
 | `RESOLVES` | 0.92 | "Fixes #N" in PR body / commit message |
 | `REVIEWED` | 0.85 | `/pulls/N/reviews` |
-| `TOUCHES` | 0.80 | PR file list |
+| `TOUCHES` | 0.80 | PR file list, except PRs that only move one long-lived branch into another |
 | `PART_OF` | 0.80 | commit → repo |
 | `REPORTED` | 0.75 | issue author |
 | `CO_OCCURS` | 0.35 | same-window text proximity |

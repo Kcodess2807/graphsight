@@ -129,7 +129,13 @@ class GitHubGraphBuilder:
         ts = parse_ts(pr.get("merged_at") or pr.get("closed_at") or pr.get("created_at"))
         title = pr.get("title") or ""
         pr_id = self.pull_request(number, title, ts)
-        self._evidence(pr_id, f"PR #{number}: {title}\n\n{pr.get('body') or ''}", pr.get("html_url"))
+        note = ""
+        if pr.get("promotes"):
+            note = (f"\nMoved {pr['promotes']} into {pr['merged_into']}: work from earlier PRs, "
+                    "so its files are not listed.")
+        elif pr.get("merged_into"):
+            note = f"\nMerged into {pr['merged_into']}."
+        self._evidence(pr_id, f"PR #{number}: {title}{note}\n\n{pr.get('body') or ''}", pr.get("html_url"))
         repo_id = self.repository()
         self.db.add_relationship(pr_id, repo_id, relation=config.RELATION_TOUCHES, ts=ts)
         stats.count(config.RELATION_TOUCHES)
@@ -165,7 +171,8 @@ class GitHubGraphBuilder:
             )
             stats.count(config.RELATION_RESOLVES)
 
-        for f in pr.get("files") or []:
+        # a promotion would otherwise be the last change to every file it carries
+        for f in () if pr.get("promotes") else pr.get("files") or []:
             path = f.get("filename") if isinstance(f, dict) else f
             if path:
                 self.db.add_relationship(

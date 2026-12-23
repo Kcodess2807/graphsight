@@ -117,3 +117,14 @@ def test_only_the_record_asked_about_brings_its_text(tmp_path):
     assert "DO NOT DELETE" not in text
     assert "Why it changed." in asked and len(asked) > 1000
     assert "Docs for refunds" in linked and len(linked) < 250
+
+
+def test_a_promotion_is_not_the_last_change_to_a_file(mem):
+    promo = {"number": 9, "title": "Promote dev", "merged_at": "2026-11-03T10:00:00Z", "user": {"login": "erin"},
+             "files": [{"filename": "src/checkout.py"}]}
+    touched = lambda: [f.text for f in mem.recall("who changed src/checkout.py?").facts if "TOUCHES src/" in f.text]  # noqa: E731
+    mem.load("acme/shop", {"pulls": [promo]})  # as an older version stored it
+    assert "PR #9 TOUCHES src/checkout.py" in touched()
+    mem.load("acme/shop", {"pulls": [{**promo, "promotes": "dev", "merged_into": "prod"}]})
+    assert touched() == ["PR #7 TOUCHES src/checkout.py"]
+    assert "Moved dev into prod" in mem.recall("PR #9").text
