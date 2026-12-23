@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Crosshair, ExternalLink, X } from "lucide-react";
+import { Check, Copy, Crosshair, ExternalLink, X } from "lucide-react";
 import { entityStyle, formatAge } from "./entityTheme";
 import { cn } from "@/lib/utils";
 import type { TraceNode } from "@/types/trace";
@@ -121,7 +121,10 @@ function InspectorContent({
         {/* exact context handed to the LLM — hyper-transparency is the point */}
         {node.meta?.snippet && (
           <section>
-            <InspectorLabel>Context</InspectorLabel>
+            <div className="flex items-center justify-between gap-2">
+              <InspectorLabel>Context</InspectorLabel>
+              <CopyContextButton text={node.meta.snippet} />
+            </div>
             <pre
               className={cn(
                 "mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl border border-zinc-200",
@@ -178,6 +181,56 @@ function InspectorLabel({ children }: { children: React.ReactNode }) {
     <h3 className="font-mono text-[12px] font-medium uppercase tracking-[0.2em] text-zinc-500">
       {children}
     </h3>
+  );
+}
+
+function CopyContextButton({ text }: { text: string }) {
+  const [status, setStatus] = useState<"copy" | "copied" | "copy failed">("copy");
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current != null) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  const handleCopy = useCallback(() => {
+    const flash = (next: "copied" | "copy failed") => {
+      setStatus(next);
+      if (timer.current != null) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setStatus("copy"), 1600);
+    };
+    // clipboard can be absent on plain http or denied by permissions
+    (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
+      () => flash("copied"),
+      () => flash("copy failed")
+    );
+  }, [text]);
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={status === "copy" ? "Copy context" : status}
+        onClick={handleCopy}
+        className={cn(
+          "inline-flex min-h-6 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5",
+          "font-mono text-[12px] font-medium uppercase tracking-wide text-zinc-600",
+          "transition-colors hover:border-[#131316] hover:text-[#131316]",
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#131316]"
+        )}
+      >
+        {status === "copied" ? (
+          <Check aria-hidden="true" className="h-3 w-3 text-emerald-700" />
+        ) : (
+          <Copy aria-hidden="true" className="h-3 w-3" />
+        )}
+        <span>{status}</span>
+      </button>
+      <span role="status" className="sr-only">
+        {status === "copy" ? "" : status === "copied" ? "Context copied" : "Copy failed"}
+      </span>
+    </>
   );
 }
 
