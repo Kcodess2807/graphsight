@@ -10,9 +10,9 @@ export function PageMessage({ title, body }: { title: string; body: string }) {
     >
       <h1 className="font-display text-3xl font-bold tracking-tight text-[#131316]">{title}</h1>
       <p className="mt-3 max-w-sm text-sm leading-relaxed text-zinc-600">{body}</p>
-      <p className="mt-6 flex gap-4 text-sm font-bold text-emerald-700">
-        <a href="/" className="underline underline-offset-2">Go home</a>
-        <a href="/memory/preview" className="underline underline-offset-2">Open the sample trace</a>
+      <p className="mt-6 flex flex-wrap justify-center gap-x-4 text-sm font-bold text-emerald-700">
+        <a href="/" className="py-2 underline underline-offset-2">Go home</a>
+        <a href="/memory/preview" className="py-2 underline underline-offset-2">Open the sample trace</a>
       </p>
     </main>
   );

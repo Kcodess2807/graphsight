@@ -70,7 +70,7 @@ export function CommandPanel({
           Graphsight
         </span>
         <span
-          className="rounded-full border border-[#131316] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#131316]"
+          className="rounded-full border border-[#131316] px-2 py-0.5 font-mono text-[12px] font-bold uppercase tracking-[0.2em] text-[#131316]"
           style={{ backgroundColor: LIME }}
         >
           memory
@@ -83,7 +83,7 @@ export function CommandPanel({
             aria-label={newChatLabel}
             className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg border border-[#131316] bg-white text-[#131316] shadow-[2px_2px_0_0_#131316] transition-transform duration-150 hover:-translate-y-0.5"
           >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+            <Plus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.5} />
           </button>
         )}
       </div>
@@ -97,7 +97,7 @@ export function CommandPanel({
               "transition-shadow duration-150 focus-within:shadow-[3px_4px_0_0_#059669]"
             )}
           >
-            <Search className="h-4 w-4 shrink-0 text-zinc-500 group-focus-within:text-emerald-700" />
+            <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500 group-focus-within:text-emerald-700" />
             <input
               ref={inputRef}
               name="trace-query"
@@ -120,10 +120,10 @@ export function CommandPanel({
                 aria-label="Ask"
                 className="rounded-md border border-[#131316] bg-white p-1.5 text-[#131316] shadow-[1px_2px_0_0_#131316] transition-transform duration-150 hover:-translate-y-0.5"
               >
-                <CornerDownLeft className="h-3 w-3" strokeWidth={2.5} />
+                <CornerDownLeft aria-hidden="true" className="h-3 w-3" strokeWidth={2.5} />
               </button>
             ) : (
-              <kbd className="rounded-md border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-500">
+              <kbd className="rounded-md border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-[12px] font-bold text-zinc-500">
                 {MOD_KEY}K
               </kbd>
             )}
@@ -146,7 +146,7 @@ export function CommandPanel({
         <div role="alert">
           {notice && (
             <p className="mt-4 flex gap-2 rounded-xl border border-[#131316] bg-red-50 p-3 text-[13px] leading-relaxed text-[#131316]">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <TriangleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               {notice}
             </p>
           )}
@@ -192,10 +192,10 @@ export function CommandPanel({
                     f.remembered ? "border-emerald-600 bg-emerald-50" : "border-zinc-300 bg-white"
                   )}
                 >
-                  <p translate="no" className="break-words font-mono text-[11px] font-bold leading-normal text-[#131316]">
+                  <p translate="no" className="break-words font-mono text-[12px] font-bold leading-normal text-[#131316]">
                     {f.text}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-zinc-600">
+                  <p className="mt-0.5 text-[12px] text-zinc-600">
                     {f.remembered ? (
                       <>
                         <span className="font-bold text-emerald-700">remembered</span>, source: {f.source || "unknown"}
@@ -239,11 +239,11 @@ export function CommandPanel({
 
       {/* ── metrics footer — the speed is the brand, keep it visible ── */}
       <div className="flex items-center justify-between border-t border-[#131316] px-4 py-3">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+        <span className="font-mono text-[12px] font-bold text-zinc-500">
           entities {trace.graph.nodes.length} ·{" "}
           memories used {trace.facts?.length ?? 0}
         </span>
-        <span className="font-mono text-[11px] font-bold text-emerald-700">
+        <span className="font-mono text-[12px] font-bold text-emerald-700">
           {trace.metrics.queryTimeSec > 0
             ? `${Math.round(trace.metrics.queryTimeSec * 1000)}ms`
             : "—"}
@@ -261,7 +261,7 @@ function SectionLabel({
   children: React.ReactNode;
 }) {
   return (
-    <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">
+    <span className="flex items-center gap-1.5 font-mono text-[12px] font-bold uppercase tracking-[0.2em] text-emerald-700">
       <Icon className="h-3 w-3" aria-hidden="true" />
       {children}
     </span>
@@ -288,13 +288,13 @@ function Accordion({
         aria-expanded={open}
         className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-100"
       >
-        <ChevronRight
+        <ChevronRight aria-hidden="true"
           className={cn(
             "h-3 w-3 text-zinc-500 transition-transform duration-200",
             open && "rotate-90"
           )}
         />
-        <Icon className="h-3.5 w-3.5 text-zinc-500" />
+        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" />
         <span className="text-xs font-bold text-[#131316]">{title}</span>
       </button>
       <AnimatePresence initial={false}>
@@ -330,7 +330,7 @@ function RowButton({
       className={cn(
         "block w-full break-words rounded-lg px-2 py-1.5 text-left text-xs text-zinc-600",
         "transition-colors hover:bg-emerald-50 hover:text-emerald-700",
-        mono && "font-mono text-[11px]"
+        mono && "font-mono text-[12px]"
       )}
     >
       {children}

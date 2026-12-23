@@ -14,7 +14,6 @@ import {
   Play,
   Route,
   Terminal,
-  Ticket,
   Zap,
 } from "lucide-react";
 import { LogoMark } from "@/components/Wordmark";
@@ -32,10 +31,8 @@ const INSTALL = "uv tool install --python 3.12 graphsight-memory";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function scrollToInstall() {
-  // no explicit behavior: the reduced-motion-aware CSS decides
-  document.getElementById("install")?.scrollIntoView({ block: "center" });
-}
+// defined once: an inline ref would grab focus again on every render
+const focusOnMount = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 function WaitlistForm({ inputId, center }: { inputId: string; center?: boolean }) {
   const [email, setEmail] = useState("");
@@ -50,7 +47,7 @@ function WaitlistForm({ inputId, center }: { inputId: string; center?: boolean }
     if (sending) return;
     const value = email.trim();
     if (!EMAIL_RE.test(value)) {
-      setError("Enter a valid work email.");
+      setError("Enter an email address like you@company.com.");
       setOfferMailto(false);
       inputRef.current?.focus();
       return;
@@ -74,9 +71,11 @@ function WaitlistForm({ inputId, center }: { inputId: string; center?: boolean }
 
   if (done) {
     return (
+      // the form is gone, so focus moves here and the message is read out
       <div
-        aria-live="polite"
-        className={cn("flex items-center gap-2 py-2.5 text-sm text-zinc-700", center && "justify-center")}
+        ref={focusOnMount}
+        tabIndex={-1}
+        className={cn("flex items-center gap-2 py-2.5 outline-none text-sm text-zinc-700", center && "justify-center")}
       >
         <motion.span
           initial={{ opacity: 0, scale: 0.85 }}
@@ -85,9 +84,9 @@ function WaitlistForm({ inputId, center }: { inputId: string; center?: boolean }
           className="flex items-center gap-2 font-medium"
         >
           <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-emerald-500">
-            <Check className="h-3 w-3 text-white" strokeWidth={2.5} />
+            <Check aria-hidden="true" className="h-3 w-3 text-white" strokeWidth={2.5} />
           </span>
-          Done. One email when one-command MCP setup ships.
+          Done. We’ll email you if a hosted version ships.
         </motion.span>
       </div>
     );
@@ -183,7 +182,7 @@ function CopyCommand({ command, compact }: { command: string; compact?: boolean 
           <span className="text-zinc-400">$ </span>
           {command}
         </span>
-        <span className="shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-zinc-400 transition-colors duration-150 group-hover:text-lime-300">
+        <span className="shrink-0 text-[12px] font-bold uppercase tracking-wide text-zinc-400 transition-colors duration-150 group-hover:text-lime-300">
           {status}
         </span>
       </button>
@@ -226,10 +225,10 @@ function Hero() {
         <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
           <Sticker className="left-4 top-24 -rotate-6 xl:left-10">
             <div className="flex items-center gap-2.5 rounded-xl border border-[#131316] bg-white px-3.5 py-2.5 shadow-[3px_4px_0_0_#131316]">
-              <Brain className="h-4 w-4 text-emerald-700" strokeWidth={2.25} />
+              <Brain aria-hidden="true" className="h-4 w-4 text-emerald-700" strokeWidth={2.25} />
               <div className="leading-tight">
                 <p className="text-[12.5px] font-bold text-[#131316]">OWNED_BY billing team</p>
-                <p className="text-[10.5px] text-zinc-500">remembered, source: reorg-memo</p>
+                <p className="text-[12px] text-zinc-500">remembered, source: reorg-memo</p>
               </div>
             </div>
           </Sticker>
@@ -251,7 +250,7 @@ function Hero() {
               className="flex items-center gap-1.5 rounded-full border border-[#131316] px-3.5 py-2 text-[13px] font-bold text-[#131316] shadow-[3px_4px_0_0_#131316]"
               style={{ backgroundColor: LIME }}
             >
-              <Zap className="h-4 w-4" strokeWidth={2.5} />
+              <Zap aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
               a source on every fact
             </span>
           </Sticker>
@@ -259,7 +258,7 @@ function Hero() {
           <Sticker className="bottom-28 right-8 -rotate-3 xl:right-16" delay={1.2}>
             <div className="rounded-xl border border-[#131316] bg-white px-3.5 py-2.5 leading-tight shadow-[3px_4px_0_0_#131316]">
               <p className="text-[12px] font-bold text-zinc-500 line-through">OWNED_BY payments team</p>
-              <p className="mt-0.5 text-[10.5px] text-zinc-500">ended, kept as history</p>
+              <p className="mt-0.5 text-[12px] text-zinc-500">ended, kept as history</p>
             </div>
           </Sticker>
         </div>
@@ -269,7 +268,7 @@ function Hero() {
           <Reveal>
             <span className="inline-flex items-center gap-2 rounded-full border border-[#131316] bg-white py-1 pl-1.5 pr-3.5 text-[13px] font-medium text-zinc-700 shadow-[2px_3px_0_0_#131316]">
               <span
-                className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-[#131316]"
+                className="shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold text-[#131316]"
                 style={{ backgroundColor: LIME }}
               >
                 FOR TEAMS
@@ -296,7 +295,7 @@ function Hero() {
           </Reveal>
 
           <Reveal delay={0.18} className="mx-auto mt-9 flex max-w-lg flex-col items-center gap-3">
-            <div id="install" className="w-full scroll-mt-28">
+            <div className="w-full">
               <CopyCommand command={INSTALL} />
             </div>
             <p className="text-[13px] font-medium text-zinc-500">
@@ -330,7 +329,7 @@ function MarqueeRow({ reverse }: { reverse?: boolean }) {
     <div className={cn("flex w-max items-center gap-10 py-3.5 pr-10", "lp2-marquee", reverse && "lp2-marquee-rev")}>
       {items.map((item, i) => (
         <span key={`${item.label}-${i}`} className="flex shrink-0 items-center gap-2.5">
-          <item.icon className="h-5 w-5 text-[#131316]" strokeWidth={2.25} />
+          <item.icon aria-hidden="true" className="h-5 w-5 text-[#131316]" strokeWidth={2.25} />
           <span className="text-lg font-bold uppercase tracking-tight text-[#131316]">
             {item.label}
           </span>
@@ -350,10 +349,11 @@ function Marquee({ paused, onToggle }: { paused: boolean; onToggle: () => void }
         onClick={onToggle}
         className="absolute right-5 top-1 z-10 flex items-center gap-1.5 rounded-lg border border-[#131316] bg-white px-2.5 py-1 text-xs font-bold text-[#131316] motion-reduce:hidden"
       >
-        {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+        {paused ? <Play aria-hidden="true" className="h-3 w-3" /> : <Pause aria-hidden="true" className="h-3 w-3" />}
         {paused ? "Play motion" : "Pause motion"}
       </button>
-      <div className="-mx-12 -rotate-2 space-y-3">
+      <p className="sr-only">{MARQUEE_ITEMS.map((m) => m.label).join(", ")}</p>
+      <div aria-hidden="true" className="-mx-12 -rotate-2 space-y-3">
         <div className="overflow-hidden border-y border-[#131316] bg-white">
           <MarqueeRow />
         </div>
@@ -440,7 +440,7 @@ function CodeShowcase() {
                 )}
               >
                 <p className="text-[13.5px] font-bold text-[#131316]">{item.title}</p>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-zinc-600">{item.body}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-zinc-600">{item.body}</p>
               </button>
             ))}
           </div>
@@ -451,7 +451,7 @@ function CodeShowcase() {
               <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
-              <span className="ml-2 text-[10px] text-zinc-400">{USE_CASE_ITEMS[active].file}</span>
+              <span className="ml-2 text-[12px] text-zinc-400">{USE_CASE_ITEMS[active].file}</span>
             </div>
             <pre translate="no" className="whitespace-pre-wrap break-words text-zinc-200">{USE_CASE_ITEMS[active].code}</pre>
           </div>
@@ -476,7 +476,7 @@ function IntegrateCard() {
     <div className={cn(CARD, "flex h-full flex-col overflow-hidden")}>
       <div className="p-6 pb-4">
         <h3 className="font-display text-xl font-bold text-[#131316]">Fits the stack you have</h3>
-        <p className="mt-2 max-w-lg text-[13.5px] leading-relaxed text-zinc-600">
+        <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-zinc-600">
           Any LangGraph agent today, or build a trace by hand from your own
           retrieval loop. GitHub feeds the graph, and MCP clients can query it.
         </p>
@@ -491,7 +491,7 @@ function IntegrateCard() {
             )}
             style={{ backgroundColor: t.bg }}
           >
-            <t.icon className="h-6 w-6 text-white" strokeWidth={2} />
+            <t.icon aria-hidden="true" className="h-6 w-6 text-white" strokeWidth={2} />
           </div>
         ))}
         <div className="flex h-20 items-center justify-center border-l border-[#131316] bg-white">
@@ -513,14 +513,14 @@ function CollabCard() {
       <div className="relative h-44 border-b border-[#131316] bg-[#FAFAFB]">
         {/* center trace node */}
         <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border border-[#131316] bg-white p-2.5 shadow-[2px_3px_0_0_#131316]">
-          <GitPullRequest className="h-5 w-5 text-[#131316]" strokeWidth={2} />
+          <GitPullRequest aria-hidden="true" className="h-5 w-5 text-[#131316]" strokeWidth={2} />
         </span>
         {cursors.map((c) => (
           <span key={c.name} className="absolute" style={{ left: c.x, top: c.y }}>
-            <MousePointer2 className={cn("h-4 w-4", c.tint)} fill="currentColor" strokeWidth={1} />
+            <MousePointer2 aria-hidden="true" className={cn("h-4 w-4", c.tint)} fill="currentColor" strokeWidth={1} />
             <span
               className={cn(
-                "ml-3 mt-0.5 inline-block rounded-md border px-1.5 py-0.5 text-[10.5px] font-bold text-[#131316]",
+                "ml-3 mt-0.5 inline-block rounded-md border px-1.5 py-0.5 text-[12px] font-bold text-[#131316]",
                 c.chip
               )}
             >
@@ -531,7 +531,7 @@ function CollabCard() {
       </div>
       <div className="p-6">
         <h3 className="font-display text-xl font-bold text-[#131316]">Compare any two runs</h3>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-zinc-600">
+        <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">
           Every capture lands in <code>.graphsight/</code>. Tick two runs to see what
           retrieval added, dropped, or rescored.
         </p>
@@ -572,10 +572,10 @@ function Benefits() {
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {BENEFITS.map((b, i) => (
             <Reveal key={b.title} delay={(i % 3) * 0.06} className="h-full">
-              <div className={cn(CARD, "h-full p-5 transition-transform duration-150 hover:-translate-y-1")}>
-                <b.icon className={cn("h-6 w-6", b.tint)} strokeWidth={2.25} />
+              <div className={cn(CARD, "h-full p-5")}>
+                <b.icon aria-hidden="true" className={cn("h-6 w-6", b.tint)} strokeWidth={2.25} />
                 <h3 className="mt-3 text-[16px] font-bold text-[#131316]">{b.title}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-600">{b.body}</p>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">{b.body}</p>
               </div>
             </Reveal>
           ))}
@@ -593,7 +593,7 @@ function FinalCta() {
       <div className="mx-auto max-w-2xl px-5 py-20 text-center">
         <Reveal>
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#131316] shadow-[2px_3px_0_0_#C8F169]">
-            <Terminal className="h-5 w-5 text-white" strokeWidth={2} />
+            <Terminal aria-hidden="true" className="h-5 w-5 text-white" strokeWidth={2} />
           </span>
           <h2 className="mt-5 font-display text-3xl font-bold tracking-[-0.02em] text-[#131316] sm:text-4xl">
             Rolling it out to a team?
@@ -637,7 +637,7 @@ const MCP_CONFIG = `{ "mcpServers": { "graphsight": {
 
 function Install() {
   return (
-    <section className="border-t border-zinc-200 bg-white">
+    <section id="install" className="border-t border-zinc-200 bg-white">
       <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
         <SectionHead
           title="Give your agent a memory in two commands"
@@ -686,13 +686,13 @@ function Install() {
                   <p className="flex items-center justify-between font-mono text-[14px] font-bold text-[#131316]">
                     {pkg.name}
                     <span
-                      className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                      className="rounded-full px-2 py-0.5 text-[12px] font-bold"
                       style={{ backgroundColor: LIME }}
                     >
                       PyPI
                     </span>
                   </p>
-                  <p className="mt-2 text-[13.5px] leading-relaxed text-zinc-600">{pkg.desc}</p>
+                  <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">{pkg.desc}</p>
                 </a>
               </Reveal>
             ))}
@@ -703,7 +703,7 @@ function Install() {
                 rel="noreferrer"
                 className="flex items-center justify-center gap-2 rounded-lg border border-[#131316] bg-white px-4 py-3 text-sm font-semibold text-[#131316] shadow-[2px_3px_0_0_#131316] transition-transform duration-150 hover:-translate-y-0.5"
               >
-                <Github className="h-4 w-4" strokeWidth={2.25} />
+                <Github aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
                 Star it on GitHub
               </a>
             </Reveal>
@@ -728,8 +728,6 @@ export function LandingPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const goToInstall = useCallback(scrollToInstall, []);
-
   return (
     <div
       data-motion={paused ? "paused" : undefined}
@@ -751,13 +749,13 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <Link
               to="/demo"
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
+              className="whitespace-nowrap rounded-lg px-3 max-[359px]:hidden py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
             >
               Try it
             </Link>
             <Link
               to="/memory/preview"
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
+              className="hidden rounded-lg px-3 sm:block py-1.5 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-[#131316]"
             >
               Sample trace
             </Link>
@@ -769,13 +767,12 @@ export function LandingPage() {
             >
               PyPI
             </a>
-            <button
-              type="button"
-              onClick={goToInstall}
-              className={cn(BTN_PRIMARY, "px-4 py-2 text-sm shadow-[2px_3px_0_0_#C8F169]")}
+            <a
+              href="#install"
+              className={cn(BTN_PRIMARY, "whitespace-nowrap px-4 py-2 text-sm shadow-[2px_3px_0_0_#C8F169]")}
             >
               Get started
-            </button>
+            </a>
           </div>
         </div>
       </nav>
@@ -803,7 +800,7 @@ export function LandingPage() {
             <span className="text-sm font-bold text-[#131316]">{BRAND}</span>
             <span className="text-xs text-zinc-500">© 2026</span>
           </span>
-          <p className="flex items-center gap-4 text-[13px] font-medium text-zinc-500">
+          <p className="flex flex-wrap items-center justify-center gap-x-4 text-[13px] font-medium text-zinc-500 [&>a]:py-1.5">
             <Link to="/memory/preview" className="transition-colors duration-150 hover:text-[#131316]">
               Sample trace
             </Link>
@@ -827,7 +824,7 @@ export function LandingPage() {
               GitHub
             </a>
             <a href="https://github.com/Kcodess2807/graphsight/issues" target="_blank" rel="noreferrer" className="transition-colors duration-150 hover:text-[#131316]">
-              Contact
+              Report an issue
             </a>
           </p>
         </div>

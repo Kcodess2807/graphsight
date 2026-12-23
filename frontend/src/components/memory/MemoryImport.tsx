@@ -193,8 +193,8 @@ export function MemoryImport() {
 
   if (fetching) {
     return (
-      <main role="status" className="m-light flex min-h-dvh items-center justify-center bg-paper font-sans antialiased">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.4em] text-zinc-500">
+      <main tabIndex={-1} className="m-light flex min-h-dvh items-center justify-center bg-paper font-sans antialiased outline-none">
+        <p role="status" className="font-mono text-[12px] font-bold uppercase tracking-[0.4em] text-zinc-500">
           loading trace…
         </p>
       </main>
@@ -205,7 +205,7 @@ export function MemoryImport() {
     return (
       <main tabIndex={-1} className="m-light flex min-h-dvh flex-col items-center bg-paper px-5 py-14 font-sans antialiased outline-none">
         <div className="w-full max-w-xl">
-          <p className="text-center font-mono text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-500">
+          <p className="text-center font-mono text-[12px] font-bold uppercase tracking-[0.4em] text-zinc-500">
             Graphsight · Run history
           </p>
           <h1 className="mt-3 text-center font-display text-3xl font-bold tracking-tight text-[#131316]">
@@ -236,7 +236,7 @@ export function MemoryImport() {
                     : "cursor-not-allowed bg-zinc-100 text-zinc-500"
                 )}
               >
-                <GitCompareArrows className="h-4 w-4" />
+                <GitCompareArrows aria-hidden="true" className="h-4 w-4" />
                 Compare
               </button>
             </div>
@@ -266,7 +266,7 @@ export function MemoryImport() {
                   <p className="break-words text-[14px] font-bold leading-snug text-[#131316]">
                     {run.query || run.file}
                   </p>
-                  <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
+                  <p className="mt-1.5 font-mono text-[12px] text-zinc-500">
                     {run.computedAt ? new Date(run.computedAt).toLocaleString() : "—"}
                     {typeof run.nodes === "number" && (
                       <>
@@ -289,7 +289,7 @@ export function MemoryImport() {
           <div role="alert">
             {error && (
               <p className="mt-5 flex items-center justify-center gap-2 text-center text-[13px] font-medium text-red-600">
-                <FileJson className="h-4 w-4 shrink-0" />
+                <FileJson aria-hidden="true" className="h-4 w-4 shrink-0" />
                 {error}
               </p>
             )}
@@ -302,7 +302,7 @@ export function MemoryImport() {
   return (
     <main tabIndex={-1} className="m-light flex min-h-dvh flex-col items-center justify-center bg-paper px-5 font-sans antialiased outline-none">
       <div className="w-full max-w-lg">
-        <p className="text-center font-mono text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-500">
+        <p className="text-center font-mono text-[12px] font-bold uppercase tracking-[0.4em] text-zinc-500">
           Graphsight · Import
         </p>
         <h1 className="mt-3 text-center font-display text-3xl font-bold tracking-tight text-[#131316]">
@@ -334,7 +334,7 @@ export function MemoryImport() {
           )}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#131316] bg-white shadow-[2px_3px_0_0_#131316]">
-            <Upload className="h-5 w-5 text-[#131316]" strokeWidth={2.25} />
+            <Upload aria-hidden="true" className="h-5 w-5 text-[#131316]" strokeWidth={2.25} />
           </span>
           <span className="text-sm font-bold text-[#131316]">
             Drop the JSON here, or click to browse
@@ -343,7 +343,7 @@ export function MemoryImport() {
         </label>
 
         <details className="mt-4">
-          <summary className="cursor-pointer text-center text-xs font-medium text-zinc-500 hover:text-[#131316]">
+          <summary className="cursor-pointer py-2 text-center text-xs font-medium text-zinc-500 hover:text-[#131316]">
             …or paste JSON
           </summary>
           <textarea
@@ -352,9 +352,9 @@ export function MemoryImport() {
             aria-label="Trace JSON"
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}
-            placeholder='{"query": "...", "graph": {"nodes": [...], "edges": [...]}, ...}'
+            placeholder='{"query": "…", "graph": {"nodes": […], "edges": […]}}'
             className={cn(
-              "mt-2 w-full rounded-xl border border-[#131316] bg-white p-3 font-mono text-base text-[#131316] md:text-[11px]",
+              "mt-2 w-full rounded-xl border border-[#131316] bg-white p-3 font-mono text-base text-[#131316] md:text-[12px]",
               "placeholder:text-zinc-500 focus:outline-none focus:shadow-[3px_4px_0_0_#059669]"
             )}
           />
@@ -370,7 +370,7 @@ export function MemoryImport() {
         <div role="alert">
           {error && (
             <p className="mt-4 flex items-center justify-center gap-2 text-center text-[13px] font-medium text-red-600">
-              <FileJson className="h-4 w-4 shrink-0" />
+              <FileJson aria-hidden="true" className="h-4 w-4 shrink-0" />
               {error}
             </p>
           )}
@@ -378,10 +378,10 @@ export function MemoryImport() {
 
         <p className="mt-8 text-center text-xs text-zinc-500">
           Generate one:{" "}
-          <code className="font-mono text-[11px] font-bold text-[#131316]">
+          <code className="font-mono text-[12px] font-bold text-[#131316]">
             python example/demo_agent.py
           </code>{" "}
-          in <code className="font-mono text-[11px] font-bold">graphsight-langgraph/</code> ·{" "}
+          in <code className="font-mono text-[12px] font-bold">graphsight-langgraph/</code> ·{" "}
           <Link to="/memory/preview" className="font-bold text-emerald-700 hover:underline">
             see the sample trace
           </Link>

@@ -49,6 +49,14 @@
   #root {
     height: 100%;
   }
+  /* clears the fixed nav for anchors and keyboard focus */
+  html {
+    scroll-padding-top: 5rem;
+  }
+  a,
+  button {
+    touch-action: manipulation;
+  }
   /* smooth anchor scrolling (landing nav links), off under reduced motion */
   @media (prefers-reduced-motion: no-preference) {
     html {

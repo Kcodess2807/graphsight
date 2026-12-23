@@ -101,7 +101,7 @@ export function MemoryLedger() {
               >
                 <span
                   className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#131316] font-mono text-[10.5px] text-[#131316]",
+                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#131316] font-mono text-[12px] text-[#131316]",
                     i === step ? "" : "bg-white"
                   )}
                   style={i === step ? { backgroundColor: LIME } : undefined}
@@ -123,10 +123,10 @@ export function MemoryLedger() {
               </pre>
               <p className="mt-4 text-[12.5px] font-bold text-zinc-500">Then it is asked</p>
               <p className="mt-1.5 text-[14px] font-semibold text-[#131316]">Who owns checkout-service?</p>
-              <p className="mt-2.5 inline-block rounded-lg border border-[#131316] bg-white px-3 py-1.5 font-mono text-[13px] font-bold text-[#131316] shadow-[2px_3px_0_0_#C8F169]">
+              <p aria-live="polite" className="mt-2.5 inline-block rounded-lg border border-[#131316] bg-white px-3 py-1.5 font-mono text-[13px] font-bold text-[#131316] shadow-[2px_3px_0_0_#C8F169]">
                 {s.answer}
               </p>
-              <p className="mt-3 text-[13px] leading-relaxed text-zinc-600">{s.why}</p>
+              <p className="mt-3 text-[14px] leading-relaxed text-zinc-600">{s.why}</p>
             </div>
 
             {/* what the store holds */}
@@ -209,12 +209,12 @@ export function MemoryKinds() {
               <div className={cn(CARD, "flex h-full flex-col p-5")}>
                 <div className="flex items-center justify-between">
                   <k.icon aria-hidden="true" className="h-6 w-6 text-[#131316]" strokeWidth={2.25} />
-                  <span className="rounded-full border border-[#131316] bg-white px-2 py-0.5 text-[11px] font-bold text-[#131316]">
+                  <span className="rounded-full border border-[#131316] bg-white px-2 py-0.5 text-[12px] font-bold text-[#131316]">
                     {k.where}
                   </span>
                 </div>
                 <h3 className="mt-3 font-display text-xl font-bold text-[#131316]">{k.name}</h3>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-zinc-600">{k.body}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">{k.body}</p>
                 <p className="mt-auto break-words pt-4 font-mono text-[12px] font-bold text-emerald-700">{k.example}</p>
               </div>
             </Reveal>
@@ -233,7 +233,7 @@ function Bars({ title, note, total, bars }: { title: string; note: string; total
   return (
     <div className={cn(CARD, "h-full p-5 sm:p-6")}>
       <h3 className="font-display text-xl font-bold text-[#131316]">{title}</h3>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">{note}</p>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">{note}</p>
       <dl className="mt-5 space-y-3">
         {bars.map((b) => (
           <div key={b.label} className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-3">
@@ -308,7 +308,7 @@ export function Results() {
               0 of 20 planted wrong memories were followed
             </span>
           </p>
-          <p className="text-[13.5px] leading-relaxed text-zinc-600">
+          <p className="text-[14px] leading-relaxed text-zinc-600">
             These repos are small enough to fit in one prompt, and doing that matched or beat
             every retriever. The graph ties keyword search on lookups and ties episodic recall on
             single facts. Where it pulls ahead is joining a told fact to a GitHub fact. Nothing

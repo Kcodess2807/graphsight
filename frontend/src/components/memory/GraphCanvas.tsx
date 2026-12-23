@@ -157,7 +157,7 @@ function CanvasInner({ trace, tracing, focusNode, onSelectNode, readOnly }: Grap
               <span className="absolute inline-flex h-full w-full rounded-full motion-safe:animate-ping bg-emerald-500 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-            <span className="font-mono text-[11px] font-bold tracking-wide text-[#131316]">
+            <span className="font-mono text-[12px] font-bold tracking-wide text-[#131316]">
               searching memory…
             </span>
           </div>
@@ -181,7 +181,7 @@ function CanvasInner({ trace, tracing, focusNode, onSelectNode, readOnly }: Grap
       {empty && !tracing && !trace.query && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="max-w-xl px-8 text-center">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-500">
+            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.4em] text-zinc-500">
               {"Graphsight · Memory"}
             </p>
             <h1 className="mt-4 font-display text-4xl font-bold leading-[1.12] tracking-tight text-[#131316]">
@@ -199,7 +199,7 @@ function CanvasInner({ trace, tracing, focusNode, onSelectNode, readOnly }: Grap
             </p>
             {!readOnly && (
               <p className="mt-8 flex items-center justify-center gap-2 text-xs text-zinc-500">
-                <kbd className="rounded-md border border-[#131316] bg-white px-2 py-1 font-mono text-[11px] font-bold text-[#131316] shadow-[2px_2px_0_0_#131316]">
+                <kbd className="rounded-md border border-[#131316] bg-white px-2 py-1 font-mono text-[12px] font-bold text-[#131316] shadow-[2px_2px_0_0_#131316]">
                   {MOD_KEY}K
                 </kbd>
                 to ask
@@ -212,16 +212,16 @@ function CanvasInner({ trace, tracing, focusNode, onSelectNode, readOnly }: Grap
       {/* zoom cluster — hard-shadow card, bottom right */}
       <div className="absolute bottom-5 right-5 z-20 flex flex-col overflow-hidden rounded-lg border border-[#131316] bg-white shadow-[2px_3px_0_0_#131316]">
         <CanvasButton label="Zoom in" onClick={() => zoomIn({ duration: 200 })}>
-          <Plus className="h-3.5 w-3.5" />
+          <Plus aria-hidden="true" className="h-3.5 w-3.5" />
         </CanvasButton>
         <CanvasButton label="Zoom out" onClick={() => zoomOut({ duration: 200 })}>
-          <Minus className="h-3.5 w-3.5" />
+          <Minus aria-hidden="true" className="h-3.5 w-3.5" />
         </CanvasButton>
         <CanvasButton
           label="Fit view"
           onClick={() => fitView({ padding: 0.25, duration: 500 })}
         >
-          <Maximize2 className="h-3.5 w-3.5" />
+          <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />
         </CanvasButton>
       </div>
     </div>

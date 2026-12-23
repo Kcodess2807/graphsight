@@ -18,7 +18,7 @@ export function CitationPill({ node, onCite }: CitationPillProps) {
       onClick={() => onCite(node.id)}
       className={cn(
         "mx-0.5 inline-flex translate-y-[1px] items-center gap-1 rounded-full border px-2 py-[1px]",
-        "border-[#131316] bg-white font-mono text-[11px] font-bold leading-5 shadow-[1px_2px_0_0_#131316]",
+        "border-[#131316] bg-white font-mono text-[12px] font-bold leading-5 shadow-[1px_2px_0_0_#131316]",
         "transition-transform duration-150 hover:-translate-y-0.5 hover:bg-emerald-50",
         style.text
       )}

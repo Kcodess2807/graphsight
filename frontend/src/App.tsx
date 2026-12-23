@@ -47,6 +47,21 @@ function RouteFocus() {
   return null;
 }
 
+function SkipLink() {
+  return (
+    <a
+      href="#main"
+      onClick={(e) => {
+        e.preventDefault();
+        document.querySelector<HTMLElement>("main")?.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-lg focus:border focus:border-[#131316] focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#131316]"
+    >
+      Skip to content
+    </a>
+  );
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -83,6 +98,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
+        <SkipLink />
         <RouteFocus />
         <CrashBoundary>
           <AppRoutes />

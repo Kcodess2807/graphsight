@@ -65,17 +65,17 @@ function MemoryNodeComponent({ data, selected }: NodeProps<MemoryNodeData>) {
         >
           {data.label}
         </p>
-        <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.15em] text-zinc-500">
+        <p className="truncate font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-500">
           {style.label}
           {age && ` · ${age}`}
         </p>
         {/* the core signal in words, so it never depends on color alone */}
-        <p className="truncate text-[10.5px] font-medium text-zinc-600">{usageLabel(data)}</p>
+        <p className="truncate text-[11px] font-medium text-zinc-600">{usageLabel(data)}</p>
       </div>
 
       {data.active && data.score != null && (
         <span
-          className="shrink-0 rounded-full border border-[#131316] px-2 py-0.5 font-mono text-[10px] font-bold text-[#131316]"
+          className="shrink-0 rounded-full border border-[#131316] px-2 py-0.5 font-mono text-[11px] font-bold text-[#131316]"
           style={{ backgroundColor: "#C8F169" }}
         >
           {data.score.toFixed(2)}
