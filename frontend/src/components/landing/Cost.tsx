@@ -55,8 +55,11 @@ export function Cost() {
             </h3>
             <p className="mt-3 text-[14px] leading-relaxed text-zinc-300">
               Average prompt per question, 94 questions on pytest. Pasting everything got 91 right and
-              Graphsight got 85. We haven&rsquo;t shown a saving over an agent that searches GitHub with{" "}
-              <code>gh</code>.{" "}
+              Graphsight got 85.
+            </p>
+            <p className="mt-3 text-[14px] leading-relaxed text-zinc-300">
+              Against an agent using <code>gh</code> and git, it read 58% fewer tokens and got 51 of 56 right;{" "}
+              <code>gh</code> got 53. That was one private repo and one small model.{" "}
               <a
                 href="https://github.com/Kcodess2807/graphsight/tree/main/backend/eval"
                 target="_blank"
