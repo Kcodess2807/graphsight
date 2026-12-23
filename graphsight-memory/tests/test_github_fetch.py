@@ -70,3 +70,37 @@ def test_prs_come_last_updated_first(monkeypatch):
     monkeypatch.setattr(gh, "_get", lambda url, token, params: asked.append(params) or [])
     gh.fetch_merged_prs("acme/api", 10, None)
     assert (asked[0]["sort"], asked[0]["direction"]) == ("updated", "desc")
+
+
+def _pr(number, head, base, default="dev", fork=False):
+    return {"number": number, "head": {"ref": head, "repo": {"full_name": "fork/api" if fork else "acme/api"}},
+            "base": {"ref": base, "repo": {"full_name": "acme/api", "default_branch": default}}}
+
+
+def _promoted(prs):
+    gh.mark_branches(prs)
+    return [p["number"] for p in prs if p.get("promotes")]
+
+
+def test_a_promotion_is_told_apart_from_real_work():
+    prs = [_pr(1, "fix", "dev"), _pr(2, "dev", "nonprod"), _pr(3, "hotfix", "nonprod")]
+    assert _promoted(prs) == [2]
+    assert [p.get("merged_into") for p in prs] == [None, "nonprod", "nonprod"]
+    # a branch cut for one promotion, but not a feature about promotions
+    assert _promoted([_pr(1, "promote/2026-12-12", "prod"), _pr(2, "promote/banner", "dev"),
+                      _pr(3, "promoter-page", "prod")]) == [1]
+    # git flow, where the default branch is the one promoted to
+    assert _promoted([_pr(1, "fix", "develop", "main"), _pr(2, "develop", "main", "main"),
+                      _pr(3, "develop", "main", "main")]) == [2, 3]
+
+
+def test_a_forks_main_and_a_stacked_pr_are_not_promotions():
+    assert _promoted([_pr(1, "main", "main", "main", fork=True)]) == []
+    assert _promoted([_pr(1, "part-1", "dev"), _pr(2, "part-2", "part-1")]) == []
+
+
+def test_a_promotions_files_are_not_fetched(monkeypatch):
+    asked = []
+    monkeypatch.setattr(gh, "_get", lambda url, *a, **k: asked.append(url) or [])
+    gh.attach_pr_details("acme/api", [{"number": 2, "promotes": "dev"}], None, files=True, reviews=True)
+    assert [u.rsplit("/", 1)[1] for u in asked] == ["reviews"]

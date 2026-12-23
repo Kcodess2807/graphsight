@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import subprocess
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 logger = logging.getLogger(__name__)
@@ -74,8 +76,31 @@ def _paged(url: str, limit: int, token: str | None, params: dict,
 def fetch_merged_prs(repo: str, limit: int, token: str | None) -> list[dict]:
     """Merged PRs, last updated first. GitHub's default is last opened first, which
     misses an old PR that was merged yesterday."""
-    return _paged(f"{GITHUB_API}/repos/{repo}/pulls", limit, token,
-                  {"state": "closed", "sort": "updated", "direction": "desc"}, keep=lambda pr: bool(pr.get("merged_at")))
+    prs = _paged(f"{GITHUB_API}/repos/{repo}/pulls", limit, token,
+                 {"state": "closed", "sort": "updated", "direction": "desc"}, keep=lambda pr: bool(pr.get("merged_at")))
+    mark_branches(prs)
+    return prs
+
+
+def mark_branches(prs: list[dict]) -> None:
+    """Note PRs merged outside the default branch, and the ones that only move merged work
+    between long-lived branches, such as dev into staging."""
+    ref = lambda pr, end: (pr.get(end) or {}).get("ref")  # noqa: E731
+    repo = lambda pr, end: (pr.get(end) or {}).get("repo") or {}  # noqa: E731
+    bases = {ref(pr, "base") for pr in prs}
+    # a fork's main is not this repo's main
+    own = [pr for pr in prs if ref(pr, "head") and repo(pr, "head").get("full_name") == repo(pr, "base").get("full_name")]
+    heads = Counter(ref(pr, "head") for pr in own)
+    for pr in prs:
+        if ref(pr, "base") and ref(pr, "base") != repo(pr, "base").get("default_branch"):
+            pr["merged_into"] = ref(pr, "base")
+    for pr in own:
+        head = ref(pr, "head")
+        # merged more than once, because one PR stacked on another also uses its branch as a base
+        # or a one-off branch cut for it, which only its name gives away: promote/dev-to-staging
+        if (head == repo(pr, "base").get("default_branch") or (head in bases and heads[head] > 1)
+                or (pr.get("merged_into") and re.match(r"promot(e|ion)\b", head, re.I))):
+            pr["promotes"], pr["merged_into"] = head, ref(pr, "base")
 
 
 def fetch_issues(repo: str, limit: int, token: str | None) -> list[dict]:
@@ -119,7 +144,7 @@ def _batch_details(repo: str, prs: list[dict], token: str) -> list[dict]:
     for pr in prs:
         got = found.get(f"p{pr['number']}")
         # a PR with more files than one page holds goes to the paged endpoint
-        if not got or not got["files"] or got["files"]["totalCount"] > 100:
+        if not got or not got["files"] or (got["files"]["totalCount"] > 100 and not pr.get("promotes")):
             left.append(pr)
             continue
         pr["files"] = [{"filename": f["path"]} for f in got["files"]["nodes"]]
@@ -141,7 +166,7 @@ def attach_pr_details(repo: str, prs: list[dict], token: str | None, *,
 
     def fetch_one(pr: dict) -> None:
         base = f"{GITHUB_API}/repos/{repo}/pulls/{pr['number']}"
-        if files:
+        if files and not pr.get("promotes"):
             pr["files"] = _paged(f"{base}/files", _MAX_PR_FILES, token, {})
         if reviews:
             pr["reviews"] = _paged(f"{base}/reviews", _MAX_PR_REVIEWS, token, {})
@@ -174,7 +199,7 @@ def prune(prs: list[dict], issues: list[dict], commits: list[dict]) -> dict:
             "user": user(pr),
             "files": [{"filename": f.get("filename")} for f in pr.get("files") or []],
             "reviews": [{"user": user(r)} for r in pr.get("reviews") or []],
-            **({"closes": pr["closes"]} if pr.get("closes") else {}),
+            **{k: pr[k] for k in ("closes", "merged_into", "promotes") if pr.get(k)},
         } for pr in prs],
         "issues": [{
             **{k: i.get(k) for k in ("number", "title", "body", "html_url", "created_at")},

@@ -507,6 +507,12 @@ class TraceDB:
                 {"id": node_id, "source": source},
             )
 
+    def drop_file_edges(self, pr_ids: list[str]) -> None:
+        if pr_ids:
+            self.execute(
+                f"MATCH (a:{config.NODE_TABLE})-[r:{config.REL_TABLE}]->(b:{config.NODE_TABLE}) "
+                f"WHERE a.id IN $ids AND b.type = 'File' AND r.origin = 'api' DELETE r;", {"ids": pr_ids})
+
     def end_memory_edges(self, from_id: str, relation: str, keep_to_id: str, ts: int) -> int:
         """Mark this subject's other live agent facts of this relation as replaced."""
         match = (

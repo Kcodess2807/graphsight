@@ -88,6 +88,8 @@ class Memory:
         stats = GitHubGraphBuilder(batch, lambda text: text, repo).build(
             pulls=snapshot.get("pulls", ()), issues=snapshot.get("issues", ()),
             commits=snapshot.get("commits", ()))
+        # a store built before promotions were recognised still links them to files
+        self.db.drop_file_edges([f"pr:{repo}#{p['number']}" for p in snapshot.get("pulls", ()) if p.get("promotes")])
         texts = list({n[2] for n in batch.nodes.values()})
         self.db.write_batch(batch, dict(zip(texts, self.router.embed_many(texts))))
         self.db.build_vector_index()
