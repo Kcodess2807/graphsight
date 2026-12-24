@@ -81,5 +81,14 @@ def test_spa_fallback_serves_index(serve):
     assert b"<!doctype html" in body.lower()
 
 
+def test_a_taken_port_is_named_in_one_line(serve):
+    port = serve.rsplit(":", 1)[1]
+    with pytest.raises(SystemExit) as err:
+        make_server(int(port))
+    message = str(err.value)
+    assert port in message and "--port" in message
+    assert "\n" not in message
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])

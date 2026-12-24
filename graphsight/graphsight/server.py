@@ -3,6 +3,7 @@
 for a history directory."""
 from __future__ import annotations
 
+import errno
 import json
 import os
 from functools import partial
@@ -91,6 +92,11 @@ class StudioHandler(SimpleHTTPRequestHandler):
         pass
 
 
+class _Server(ThreadingHTTPServer):
+    # on Windows, reuse lets two servers share a port; elsewhere it only allows a quick restart
+    allow_reuse_address = os.name != "nt"
+
+
 def make_server(
     port: int,
     trace_path: Optional[Path] = None,
@@ -109,4 +115,12 @@ def make_server(
         ),
         directory=str(DIST),
     )
-    return ThreadingHTTPServer(("127.0.0.1", port), handler)
+    try:
+        return _Server(("127.0.0.1", port), handler)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        raise SystemExit(
+            f"Port {port} is already in use, maybe by another graphsight. "
+            "Choose a different one with --port."
+        ) from None
