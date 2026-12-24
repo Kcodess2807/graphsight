@@ -90,7 +90,9 @@ class Memory:
             commits=snapshot.get("commits", ()))
         # a store built before promotions were recognised still links them to files
         self.db.drop_file_edges([f"pr:{repo}#{p['number']}" for p in snapshot.get("pulls", ()) if p.get("promotes")])
-        texts = list({n[2] for n in batch.nodes.values()})
+        # a stored node keeps its vector, so embedding its text again would be thrown away
+        stored = self.db.existing_ids(list(batch.nodes))
+        texts = list({n[2] for i, n in batch.nodes.items() if i not in stored})
         vectors = dict(zip(texts, self.router.embed_many(texts), strict=True))
         # a live index is updated row by row, which took minutes for 5,000 nodes
         with self.db.writing():

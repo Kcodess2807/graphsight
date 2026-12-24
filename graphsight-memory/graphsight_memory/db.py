@@ -456,10 +456,12 @@ class TraceDB:
         )
 
     def write_batch(self, batch: "Batch", vectors: dict[str, list[float]]) -> None:
-        """A whole Batch in one transaction, by the same rules as the one-row methods."""
+        """A whole Batch in one transaction, by the same rules as the one-row methods.
+        A node whose text has no vector must be stored already: only its ts can move."""
         node, rel, doc = config.NODE_TABLE, config.REL_TABLE, config.DOC_TABLE
         nodes = [{"id": i, "label": n[0], "type": n[1], "ts": n[3], "vec": vectors[n[2]]}
-                 for i, n in batch.nodes.items()]
+                 for i, n in batch.nodes.items() if n[2] in vectors]
+        stored = [{"id": i, "ts": n[3]} for i, n in batch.nodes.items() if n[2] not in vectors]
         edges = [{"a": a, "b": b, "conf": c, "rel": r, "ts": ts}
                  for (a, b), (c, r, ts) in batch.edges.items()]
         docs = [{"id": i, "path": p, "content": c} for i, (p, c) in batch.docs.items()]
@@ -469,6 +471,7 @@ class TraceDB:
             (nodes, f"MERGE (e:{node} {{id: x.id}}) ON CREATE SET e.label = x.label, e.type = x.type, "
                     f"e.ts = {ts}, e.embedding = CAST(x.vec AS FLOAT[{config.EMBED_DIM}]) "
                     f"ON MATCH SET e.ts = CASE WHEN {ts} > e.ts THEN {ts} ELSE e.ts END"),
+            (stored, f"MATCH (e:{node} {{id: x.id}}) WHERE {ts} > e.ts SET e.ts = {ts}"),
             (edges, f"MATCH (a:{node} {{id: x.a}}), (b:{node} {{id: x.b}}) "
                     f"MERGE (a)-[r:{rel} {{origin: 'api'}}]->(b) "
                     f"ON CREATE SET r.confidence = x.conf, r.relation = x.rel, r.ts = {ts} "
@@ -628,6 +631,14 @@ class TraceDB:
             {"id": node_id},
         )
         return len(rows) > 0
+
+    def existing_ids(self, node_ids: list[str]) -> set[str]:
+        """The ones among these ids that are already stored."""
+        rows = self._fetch(
+            f"UNWIND $ids AS x MATCH (e:{config.NODE_TABLE} {{id: x}}) RETURN e.id AS id;",
+            {"ids": node_ids},
+        ) if node_ids else []
+        return {r["id"] for r in rows}
 
     def vector_search(
         self,

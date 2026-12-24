@@ -144,3 +144,23 @@ def test_a_reload_writes_without_the_index_and_always_puts_it_back(mem, monkeypa
     with pytest.raises(RuntimeError, match="disk full"):
         mem.load("acme/shop", SNAPSHOT)
     assert before and search() == before
+
+
+def test_a_reload_embeds_only_what_is_new(tmp_path):
+    texts = []
+    with Memory(tmp_path / "count.lbug", embed=lambda t: texts.append(t) or embed(t)) as m:
+        m.load("acme/shop", SNAPSHOT)
+        assert texts
+        texts.clear()
+        m.load("acme/shop", SNAPSHOT)
+        assert texts == []
+
+        # only the new PR is embedded, and a stored PR still moves to a newer date
+        new = {"number": 9, "title": "Retry refunds", "body": "", "merged_at": "2026-11-05T10:00:00Z",
+               "user": {"login": "alice"}, "files": [{"filename": "src/checkout.py"}], "reviews": []}
+        later = {**SNAPSHOT["pulls"][0], "merged_at": "2026-11-04T10:00:00Z"}
+        m.load("acme/shop", {**SNAPSHOT, "pulls": [new, later, SNAPSHOT["pulls"][1]]})
+        assert texts == ["PR #9: Retry refunds"]
+        assert m.db.vector_search(embed("PR #9: Retry refunds"), k=1)[0]["label"] == "PR #9"
+        assert "alice AUTHORED PR #9" in [f.text for f in m.recall("who authored PR #9?").facts]
+        assert "PR #7: 2026-11-04" in str(m.recall("when was PR #7 merged?"))
